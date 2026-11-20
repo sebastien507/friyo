@@ -1,0 +1,91 @@
+# Factures & dépenses – travailleur autonome (Québec, TPS/TVQ)
+
+Application 100 % Google (Apps Script + Sheets + Drive), sans serveur, utilisable sur téléphone et ordinateur avec le même compte Google. Les factures sont lues automatiquement par l'API Claude (vision).
+
+```
+Téléphone (photo) ─┐
+Ordinateur (glisser-déposer) ─┼─► Drive « Factures à traiter » ─► déclencheur (5 min) ─► Claude ─► onglet Dépenses
+App Google Drive / drive.google.com ─┘                                         └─► Drive « Factures traitées/AAAA-MM »
+```
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `src/Config.gs` | Noms d'onglets, colonnes, valeurs **initiales** des paramètres et catégories |
+| `src/Installation.gs` | `installer()` : crée/répare les onglets, formules, dossiers et le déclencheur |
+| `src/Traitement.gs` | `traiterNouvellesFactures()` : lecture, contrôle, écriture, renommage, classement |
+| `src/Claude.gs` | Appel de l'API Claude (sorties structurées JSON, repli serveur si refus) |
+| `src/Logique.gs` | Règles de validation (« À vérifier »), testées localement |
+| `src/WebApp.gs`, `Index.html`, `Styles.html`, `App.html` | Application web responsive |
+| `src/Formulaire.gs` | Google Form optionnel pour saisir les revenus |
+| `src/Menu.gs` | Menu « Factures » dans le classeur |
+
+## Installation (≈ 10 minutes)
+
+1. **Créer le classeur** : sheets.new → nommez-le (ex. « Comptabilité 2026 »).
+2. **Ouvrir l'éditeur** : *Extensions › Apps Script*.
+3. **Copier les fichiers** de `src/` :
+   - pour chaque `.gs`, créez un fichier Script du même nom (sans l'extension) et collez le contenu ;
+   - pour chaque `.html` (`Index`, `Styles`, `App`), créez un fichier HTML du même nom ;
+   - *Paramètres du projet* › cochez « Afficher le fichier manifeste appsscript.json » et remplacez son contenu par `src/appsscript.json`.
+   - Alternative : `clasp` (`npm i -g @google/clasp`, `clasp clone <scriptId> --rootDir src`, puis `clasp push`).
+4. **Lancer `installer`** : choisissez la fonction `installer` dans la barre d'outils › Exécuter › autorisez l'accès (Sheets, Drive, Forms, requêtes externes). Cela crée les 5 onglets, les dossiers Drive *Factures à traiter* et *Factures traitées*, et le déclencheur aux 5 minutes.
+5. **Clé API Claude** : rechargez le classeur, puis menu *Factures › Définir la clé API Claude* (clé `sk-ant-…` obtenue sur console.anthropic.com). Elle est stockée dans les **propriétés du script**, jamais dans le classeur. Vérifiez avec *Factures › Tester la connexion à Claude*.
+   (Ou à la main : *Paramètres du projet › Propriétés du script* › `ANTHROPIC_API_KEY`.)
+6. **Déployer l'app web** : *Déployer › Nouveau déploiement › Application Web*, exécuter en tant que **moi**, accès **moi uniquement**. Copiez l'URL `…/exec` (aussi disponible via *Factures › Ouvrir l'application web*).
+7. **Téléphone** : ouvrez l'URL dans Safari (iPhone) ou Chrome (Android), connecté au même compte Google, puis *Partager › Sur l'écran d'accueil* / *⋮ › Ajouter à l'écran d'accueil*.
+
+> Après une modification du code, publiez une nouvelle version du déploiement (*Gérer les déploiements › Modifier › Nouvelle version*) pour garder la même URL.
+
+## Utilisation
+
+- **Téléphone** : gros bouton *Prendre une photo* (ouvre l'appareil photo) ou *Choisir un fichier*. La photo est réduite à ~2000 px avant l'envoi, puis lue tout de suite : le résultat (✓ OK / ⚠ À vérifier) s'affiche en quelques secondes.
+- **Ordinateur** : glissez plusieurs JPG/PNG/PDF dans la zone de dépôt.
+- **Sans l'app** : déposez le fichier dans le dossier Drive *Factures à traiter* ; il est traité au prochain passage (≤ 5 min). Les photos HEIC sont converties par Drive.
+- **À vérifier** : chaque facture douteuse affiche l'aperçu, la raison et des champs corrigeables. Boutons *Taxes depuis sous-total* / *Taxes incluses dans total*, puis *✓ Valider*.
+- **Revenu** : formulaire simple (TPS/TVQ calculées). Ou directement dans l'onglet Revenus, ou via un Google Form (*Factures › Créer le formulaire de revenus*).
+
+### Quand une facture passe « À vérifier »
+
+Total ≠ sous-total + TPS + TVQ (au-delà de la `TOLERANCE`), confiance de lecture sous `SEUIL_CONFIANCE`, date illisible, future ou trop ancienne, fournisseur ou total manquant, devise étrangère, catégorie inconnue, document qui n'est pas une facture, ou échec de lecture après 3 essais. Remarques non bloquantes : TPS inhabituelle (articles non taxables, TVH) et n° de TPS du fournisseur absent (requis pour le CTI à partir de 30 $).
+
+## Le classeur
+
+| Onglet | Contenu |
+|---|---|
+| **Dashboard** | Filtre **Année** (B2), indicateurs, entrées vs sorties par mois (graphique), dépenses par catégorie, résumé T2125 / TP-80-V et texte prêt à copier. Trois colonnes étroites, sans cellules fusionnées : lisible dans l'app mobile Google Sheets. |
+| **Dépenses** | A–N saisies (date, fournisseur, catégorie, sous-total, TPS, TVQ, total, % usage affaires, statut, remarques, n° TPS/TVQ, lien vers la facture…). O–X **calculées** : % déductible, % CTI/RTI, montant déductible, CTI, RTI, année, trimestre, mois, ligne T2125, poste TP-80-V. |
+| **Revenus** | Date, client, description, montant avant taxes, taxes facturées (`TPS+TVQ`, `TPS seulement`, `Aucune`), n° facture → TPS/TVQ perçues et total calculés. |
+| **Taxes par trimestre** | Par trimestre : TPS/TVQ perçues − CTI/RTI = **à remettre**, échéance (fin du trimestre + `DELAI_ECHEANCE_MOIS`), état. Plus : **à mettre de côté pour le trimestre en cours** et montant du trimestre précédent. |
+| **Paramètres** | Taux, tolérance, seuil de confiance, délai, modèle et effort Claude, et la table des catégories (% déductible, % CTI/RTI, % usage par défaut, ligne T2125, poste TP-80-V, indice de lecture). **Tout est modifiable** : les formules et la lecture automatique s'y réfèrent. |
+
+Les colonnes calculées tiennent dans une formule placée dans l'en-tête (`={"titre"; ARRAYFORMULA(...)}`) : n'écrivez pas dans ces colonnes. Si vous supprimez l'en-tête par erreur, relancez *Factures › Installer / réparer* (vos données sont conservées ; seuls le Dashboard et Taxes par trimestre, entièrement calculés, sont reconstruits).
+
+### Règles fiscales appliquées (paramétrables)
+
+- **CTI/RTI** = TPS (TVQ) × % CTI/RTI de la catégorie × % usage affaires.
+- **Montant déductible** = (Total × % usage − CTI − RTI) × % déductible. Les taxes non récupérables font donc partie de la dépense.
+- **Repas et représentation** : 50 % déductible, CTI/RTI à 50 %.
+- **Assurances, frais bancaires** : CTI/RTI à 0 % (services exonérés).
+- **Dépenses mixtes** (véhicule, télécom, bureau à domicile) : % usage par défaut prudent (50 %, 50 %, 15 %), à ajuster dans Paramètres et facture par facture.
+- **Équipement** : 0 % déductible d'un coup (amortissement/DPA à calculer à part), CTI à 100 %.
+- **Personnel** : 0 % partout.
+
+## Coûts
+
+Google Apps Script, Sheets, Drive et Forms : gratuits avec un compte Google (quotas largement suffisants pour un travailleur autonome). Seuls les appels à l'API Claude sont facturés par Anthropic, à l'usage. Le modèle par défaut est `claude-opus-5-5` à effort `low`. Pour réduire le coût par facture, inscrivez un autre modèle dans `MODELE_CLAUDE` (ex. `claude-haiku-5-5`) ; si ce modèle n'offre pas le repli serveur, le script réessaie automatiquement sans ce repli.
+
+## Limites connues
+
+- Trimestres civils (janv.–mars, etc.), comme pour la plupart des particuliers en affaires. Méthode ordinaire seulement (pas la méthode rapide).
+- Revenus facturés en TVH (clients d'autres provinces) : non gérés, à saisir manuellement.
+- « Ajouter à l'écran d'accueil » crée un raccourci plein écran. Ce n'est pas une PWA complète avec service worker : Apps Script ne permet pas de servir un manifeste depuis l'URL de l'app.
+- Les lignes T2125 et les libellés TP-80-V sont fournis à titre indicatif : validez-les avec votre comptable ou les guides de l'ARC et de Revenu Québec.
+
+## Tests locaux
+
+```bash
+node tests/logique.test.js   # règles de validation et calculs fiscaux
+node tests/ui.test.js        # interface (Playwright) avec un faux google.script.run
+```

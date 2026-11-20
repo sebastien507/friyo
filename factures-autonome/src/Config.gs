@@ -1,0 +1,104 @@
+/**
+ * Configuration structurelle (noms d'onglets, colonnes, valeurs par défaut).
+ * Les taux, catégories et règles fiscales ne sont PAS ici : ils vivent dans
+ * l'onglet « Paramètres » du classeur et sont modifiables en tout temps.
+ * Les valeurs ci-dessous ne servent qu'à remplir cet onglet lors de l'installation.
+ */
+
+const NOMS = {
+  DEPENSES: 'Dépenses',
+  REVENUS: 'Revenus',
+  TAXES: 'Taxes par trimestre',
+  PARAMS: 'Paramètres',
+  DASH: 'Dashboard',
+};
+
+const DOSSIERS = {
+  A_TRAITER: 'Factures à traiter',
+  TRAITEES: 'Factures traitées',
+};
+
+const STATUT = {
+  VERIFIER: 'À vérifier',
+  OK: 'OK',
+};
+
+const PROP = {
+  CLE_API: 'ANTHROPIC_API_KEY',
+  CLASSEUR: 'SPREADSHEET_ID',
+  DOSSIER_A_TRAITER: 'DOSSIER_A_TRAITER_ID',
+  DOSSIER_TRAITEES: 'DOSSIER_TRAITEES_ID',
+  FORMULAIRE: 'FORMULAIRE_REVENUS_ID',
+  ICONE: 'ICONE_URL',
+};
+
+const MAX_ESSAIS = 3;
+
+// ---------- Onglet Dépenses ----------
+// Colonnes A à N : saisies (par le script, l'app ou à la main).
+// Colonnes O à X : calculées par formules (ne pas écrire dedans).
+const COL_DEP = {
+  DATE: 1, FOURNISSEUR: 2, CATEGORIE: 3, SOUS_TOTAL: 4, TPS: 5, TVQ: 6, TOTAL: 7,
+  USAGE: 8, STATUT: 9, REMARQUES: 10, NUMEROS: 11, LIEN: 12, FICHIER_ID: 13, AJOUTE: 14,
+};
+const NB_COL_SAISIE_DEP = 14;
+const ENTETES_SAISIE_DEP = [
+  'Date', 'Fournisseur', 'Catégorie', 'Sous-total', 'TPS', 'TVQ', 'Total',
+  '% usage affaires', 'Statut', 'Remarques', 'N° TPS/TVQ fournisseur', 'Facture', 'ID fichier', 'Ajouté le',
+];
+
+// ---------- Onglet Revenus ----------
+// A à F : saisies. G à L : calculées.
+const COL_REV = { DATE: 1, CLIENT: 2, DESCRIPTION: 3, MONTANT: 4, TAXES: 5, NO_FACTURE: 6 };
+const NB_COL_SAISIE_REV = 6;
+const ENTETES_SAISIE_REV = ['Date', 'Client', 'Description', 'Montant avant taxes', 'Taxes facturées', 'N° facture'];
+const OPTIONS_TAXES_REVENU = ['TPS+TVQ', 'TPS seulement', 'Aucune'];
+
+// ---------- Onglet Paramètres (valeurs initiales) ----------
+// [clé, valeur, description, format]
+const PARAMS_DEFAUT = [
+  ['TAUX_TPS', 0.05, 'Taux de la TPS', '0.000%'],
+  ['TAUX_TVQ', 0.09975, 'Taux de la TVQ', '0.000%'],
+  ['TOLERANCE', 0.05, 'Écart maximal ($) accepté entre le total et sous-total + taxes', '0.00'],
+  ['SEUIL_CONFIANCE', 0.75, 'Sous ce niveau de confiance de lecture, la facture passe « À vérifier »', '0%'],
+  ['DELAI_ECHEANCE_MOIS', 1, 'Mois après la fin du trimestre pour remettre la TPS/TVQ', '0'],
+  ['CATEGORIE_DEFAUT', 'Autres dépenses', 'Catégorie utilisée si la catégorie proposée est inconnue', '@'],
+  ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
+  ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
+];
+// Paramètres exposés comme plages nommées (utilisés dans les formules).
+const PARAMS_NOMMES = ['TAUX_TPS', 'TAUX_TVQ', 'TOLERANCE', 'DELAI_ECHEANCE_MOIS'];
+
+// Catégories : [nom, % déductible, % CTI/RTI admissible, % usage affaires par défaut,
+//               ligne T2125, poste TP-80-V, indice pour la lecture automatique]
+// Les % d'usage des dépenses mixtes (véhicule, cellulaire, bureau à domicile)
+// sont des valeurs de départ prudentes : ajustez-les selon votre registre.
+const ENTETES_CATEGORIES = [
+  'Catégorie', '% déductible', '% CTI/RTI', '% usage affaires (défaut)', 'Ligne T2125', 'Poste TP-80-V', 'Indice pour la lecture',
+];
+const CATEGORIES_DEFAUT = [
+  ['Publicité et promotion', 1, 1, 1, 8521, 'Publicité', 'Publicité, cartes d\'affaires, promotion, commandites, publicités en ligne'],
+  ['Repas et représentation', 0.5, 0.5, 1, 8523, 'Frais de repas et de représentation', 'Restaurant, café, traiteur, divertissement de clients'],
+  ['Assurances', 1, 0, 1, 8690, 'Assurances', 'Assurance responsabilité professionnelle, assurance entreprise (pas l\'auto)'],
+  ['Intérêts et frais bancaires', 1, 0, 1, 8710, 'Intérêts et frais bancaires', 'Frais de compte, frais de carte, intérêts sur prêt d\'entreprise'],
+  ['Taxes, permis et cotisations', 1, 1, 1, 8760, 'Taxes d\'affaires, permis et cotisations', 'Ordre professionnel, permis, cotisations, associations'],
+  ['Fournitures et frais de bureau', 1, 1, 1, 8810, 'Frais de bureau et fournitures', 'Papeterie, encre, petit matériel de bureau de moins de 500 $'],
+  ['Abonnements et logiciels', 1, 1, 1, 8810, 'Frais de bureau – logiciels et abonnements', 'Logiciels, SaaS, hébergement web, nom de domaine, abonnements professionnels'],
+  ['Honoraires professionnels', 1, 1, 1, 8860, 'Honoraires professionnels', 'Comptable, avocat, notaire, consultants'],
+  ['Frais de gestion et d\'administration', 1, 1, 1, 8871, 'Frais de gestion et d\'administration', 'Services administratifs, tenue de livres externe'],
+  ['Loyer (local d\'affaires)', 1, 1, 1, 8910, 'Loyer', 'Loyer d\'un bureau ou espace de travail partagé (cotravail)'],
+  ['Entretien et réparations', 1, 1, 1, 8960, 'Entretien et réparations', 'Réparation d\'équipement ou du local d\'affaires'],
+  ['Frais de déplacement', 1, 1, 1, 9200, 'Frais de déplacement', 'Avion, train, autobus, taxi, hôtel, stationnement hors véhicule personnel'],
+  ['Télécommunications', 1, 1, 0.5, 9220, 'Téléphone et services publics', 'Cellulaire, forfait mobile, Internet (usage mixte)'],
+  ['Livraison et frais postaux', 1, 1, 1, 9275, 'Livraison, transport et messagerie', 'Postes Canada, messagerie, frais d\'expédition'],
+  ['Véhicule', 1, 1, 0.5, 9281, 'Frais relatifs à un véhicule à moteur', 'Essence, entretien auto, immatriculation, assurance auto, location auto (usage mixte)'],
+  ['Bureau à domicile', 1, 1, 0.15, 9945, 'Frais d\'utilisation de la résidence', 'Électricité, chauffage, loyer ou intérêts hypothécaires, assurance habitation (usage mixte)'],
+  ['Formation', 1, 1, 1, 9270, 'Autres dépenses – formation', 'Cours, conférences, livres professionnels'],
+  ['Équipement (amortissement)', 0, 1, 1, 9936, 'Déduction pour amortissement', 'Ordinateur, téléphone, mobilier, appareils de plus de 500 $ (amortis, pas déduits d\'un coup)'],
+  ['Autres dépenses', 1, 1, 1, 9270, 'Autres dépenses', 'Toute dépense d\'entreprise qui n\'entre dans aucune autre catégorie'],
+  ['Personnel (non déductible)', 0, 0, 0, '', '', 'Achat personnel, sans lien avec l\'entreprise'],
+];
+
+// Plages nommées des catégories (assez grandes pour en ajouter).
+const PLAGE_CATEGORIES = 'E2:K100';
+const PLAGE_CAT_NOMS = 'E2:E100';

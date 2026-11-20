@@ -1,0 +1,183 @@
+/**
+ * Application web (téléphone + ordinateur). Une seule URL, réservée à votre compte.
+ * Les fonctions « api… » sont appelées depuis le navigateur via google.script.run.
+ */
+
+function doGet() {
+  const page = HtmlService.createTemplateFromFile('Index').evaluate()
+    .setTitle('Factures')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  // Balises permettant « Ajouter à l'écran d'accueil » en plein écran.
+  [
+    ['viewport', 'width=device-width, initial-scale=1, viewport-fit=cover'],
+    ['mobile-web-app-capable', 'yes'],
+    ['apple-mobile-web-app-capable', 'yes'],
+    ['apple-mobile-web-app-title', 'Factures'],
+    ['apple-mobile-web-app-status-bar-style', 'default'],
+  ].forEach(function (m) {
+    try { page.addMetaTag(m[0], m[1]); } catch (e) { /* balise non autorisée : ignorée */ }
+  });
+  const icone = props_().getProperty(PROP.ICONE);
+  if (icone) {
+    try { page.setFaviconUrl(icone); } catch (e) { /* URL invalide */ }
+  }
+  return page;
+}
+
+function include(nom) {
+  return HtmlService.createHtmlOutputFromFile(nom).getContent();
+}
+
+/** Résumé affiché en haut de l'app. */
+function apiEtat() {
+  const p = lireParams_();
+  const t = feuille_(NOMS.TAXES).getRange('B15:B21').getValues().map(function (r) { return r[0]; });
+  const enAttente = (function () {
+    let n = 0;
+    const it = dossierATraiter_().getFiles();
+    while (it.hasNext() && n < 100) { it.next(); n++; }
+    return n;
+  })();
+  return {
+    trimestre: String(t[0] || ''),
+    aMettreDeCote: Number(t[1]) || 0,
+    echeance: formaterDate_(t[2]),
+    trimestrePrecedent: String(t[4] || ''),
+    montantPrecedent: Number(t[5]) || 0,
+    echeancePrecedente: formaterDate_(t[6]),
+    precedentAPayer: t[6] instanceof Date && t[6].getTime() >= new Date().setHours(0, 0, 0, 0),
+    aVerifier: compterAVerifier_(),
+    enAttente: enAttente,
+    categories: p.categories.map(function (c) { return { nom: c.nom, usage: c.usageDefaut }; }),
+    tauxTps: p.tauxTps,
+    tauxTvq: p.tauxTvq,
+    tolerance: p.tolerance,
+    cleConfiguree: !!props_().getProperty(PROP.CLE_API),
+    urlClasseur: ss_().getUrl(),
+    urlDossier: dossierATraiter_().getUrl(),
+  };
+}
+
+function compterAVerifier_() {
+  const sh = feuille_(NOMS.DEPENSES);
+  const n = sh.getLastRow();
+  if (n < 2) return 0;
+  return sh.getRange(2, COL_DEP.STATUT, n - 1, 1).getValues()
+    .filter(function (r) { return r[0] === STATUT.VERIFIER; }).length;
+}
+
+/**
+ * Reçoit un fichier encodé en base64 et le dépose dans « Factures à traiter ».
+ * @param {{nom:string, type:string, donnees:string}} f
+ */
+function apiTeleverser(f) {
+  if (!f || !f.donnees) throw new Error('Fichier vide');
+  const type = String(f.type || 'application/octet-stream');
+  if (!estTypeSupporte_(type)) throw new Error('Format non supporté : ' + type + ' (JPG, PNG ou PDF)');
+  const horodatage = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+  const nom = horodatage + ' ' + String(f.nom || 'facture').replace(/[\\/]/g, '-').slice(0, 80);
+  const blob = Utilities.newBlob(Utilities.base64Decode(f.donnees), type, nom);
+  const fichier = dossierATraiter_().createFile(blob);
+  return { id: fichier.getId(), nom: nom };
+}
+
+/**
+ * Traite tout de suite un fichier envoyé. Si un traitement est déjà en cours
+ * ou si la lecture échoue temporairement, le fichier reste en file d'attente
+ * et le déclencheur s'en chargera.
+ */
+function apiTraiter(fichierId) {
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(20000)) return { enFile: true, message: 'Traitement en cours, la facture sera lue sous peu.' };
+  try {
+    const fichier = DriveApp.getFileById(fichierId);
+    if (!estDansDossier_(fichier, dossierATraiter_())) {
+      const ligne = ligneParFichierId_(feuille_(NOMS.DEPENSES), fichierId);
+      return ligne ? resultatLigne_(feuille_(NOMS.DEPENSES), ligne) : { enFile: true, message: 'Fichier déplacé.' };
+    }
+    return traiterUnFichier_(fichier);
+  } catch (e) {
+    return { enFile: true, message: e.message };
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
+/** Liste des dépenses « À vérifier », les plus récentes en premier. */
+function apiAVerifier() {
+  const sh = feuille_(NOMS.DEPENSES);
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const valeurs = sh.getRange(2, 1, n - 1, NB_COL_SAISIE_DEP).getValues();
+  const liste = [];
+  valeurs.forEach(function (v, i) {
+    if (v[COL_DEP.STATUT - 1] !== STATUT.VERIFIER) return;
+    liste.push({
+      ligne: i + 2,
+      fichierId: v[COL_DEP.FICHIER_ID - 1] || '',
+      date: formaterDate_(v[COL_DEP.DATE - 1]),
+      fournisseur: String(v[COL_DEP.FOURNISSEUR - 1] || ''),
+      categorie: String(v[COL_DEP.CATEGORIE - 1] || ''),
+      sousTotal: v[COL_DEP.SOUS_TOTAL - 1] === '' ? '' : Number(v[COL_DEP.SOUS_TOTAL - 1]),
+      tps: v[COL_DEP.TPS - 1] === '' ? '' : Number(v[COL_DEP.TPS - 1]),
+      tvq: v[COL_DEP.TVQ - 1] === '' ? '' : Number(v[COL_DEP.TVQ - 1]),
+      total: v[COL_DEP.TOTAL - 1] === '' ? '' : Number(v[COL_DEP.TOTAL - 1]),
+      usage: v[COL_DEP.USAGE - 1] === '' ? 1 : Number(v[COL_DEP.USAGE - 1]),
+      remarques: String(v[COL_DEP.REMARQUES - 1] || ''),
+    });
+  });
+  return liste.reverse().slice(0, 100);
+}
+
+/** Enregistre une correction et passe la dépense à « OK ». */
+function apiValider(d) {
+  const sh = feuille_(NOMS.DEPENSES);
+  const p = lireParams_();
+  let no = d.fichierId ? ligneParFichierId_(sh, d.fichierId) : 0;
+  if (!no) {
+    no = Number(d.ligne);
+    if (!(no >= 2) || sh.getRange(no, COL_DEP.FICHIER_ID).getValue() !== (d.fichierId || '')) {
+      throw new Error('Dépense introuvable (la feuille a changé). Rechargez la liste.');
+    }
+  }
+  const date = parseDateIso_(d.date);
+  if (!date) throw new Error('Date invalide (AAAA-MM-JJ)');
+  if (!categorieParNom_(p, d.categorie)) throw new Error('Catégorie inconnue');
+  const m = {};
+  ['sousTotal', 'tps', 'tvq', 'total', 'usage'].forEach(function (k) {
+    const x = versNombre_(d[k]);
+    if (x === null || x < 0) throw new Error('Montant invalide : ' + k);
+    m[k] = k === 'usage' ? Math.min(1, x) : arrondir2_(x);
+  });
+
+  const ecart = ecartMontants_(m.sousTotal, m.tps, m.tvq, m.total);
+  const note = 'Vérifié le ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') +
+    (Math.abs(ecart) > p.tolerance ? ' (écart de ' + ecart.toFixed(2) + ' $ accepté)' : '');
+  const anciennes = String(sh.getRange(no, COL_DEP.REMARQUES).getValue() || '');
+
+  sh.getRange(no, 1, 1, COL_DEP.STATUT).setValues([[
+    date, String(d.fournisseur || '').trim(), d.categorie, m.sousTotal, m.tps, m.tvq, m.total, m.usage, STATUT.OK,
+  ]]);
+  sh.getRange(no, COL_DEP.REMARQUES).setValue(note + (anciennes ? ' • ' + anciennes : ''));
+  return { restantes: compterAVerifier_() };
+}
+
+/** Ajoute un revenu (facture émise à un client). */
+function apiAjouterRevenu(d) {
+  const date = parseDateIso_(d.date);
+  if (!date) throw new Error('Date invalide');
+  const montant = versNombre_(d.montant);
+  if (montant === null || montant <= 0) throw new Error('Montant invalide');
+  if (!String(d.client || '').trim()) throw new Error('Client manquant');
+  const taxes = OPTIONS_TAXES_REVENU.indexOf(d.taxes) !== -1 ? d.taxes : OPTIONS_TAXES_REVENU[0];
+  ajouterRevenu_(date, d.client, d.description, montant, taxes, d.noFacture);
+  return { ok: true };
+}
+
+function ajouterRevenu_(date, client, description, montant, taxes, noFacture) {
+  const sh = feuille_(NOMS.REVENUS);
+  const no = prochaineLigne_(sh);
+  sh.getRange(no, 1, 1, NB_COL_SAISIE_REV).setValues([[
+    date, String(client).trim(), String(description || '').trim(), arrondir2_(montant), taxes, String(noFacture || '').trim(),
+  ]]);
+}

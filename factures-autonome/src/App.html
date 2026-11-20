@@ -1,0 +1,346 @@
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Outils ----------
+  const $ = (s) => document.querySelector(s);
+  const argent = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' });
+  const fmt = (n) => (n === '' || n === null || n === undefined || isNaN(n)) ? '—' : argent.format(Number(n));
+  const nombre = (v) => {
+    if (v === null || v === undefined) return null;
+    const s = String(v).replace(/\s|\$| /g, '').replace(',', '.');
+    return s === '' || isNaN(Number(s)) ? null : Number(s);
+  };
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const versChamp = (n) => (n === '' || n === null || n === undefined) ? '' : r2(n).toFixed(2).replace('.', ',');
+
+  /** Crée un élément DOM (le texte est toujours inséré comme texte, jamais comme HTML). */
+  function h(tag, attrs, ...enfants) {
+    const el = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (v === false || v === null || v === undefined) return;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    enfants.flat().forEach((c) => { if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c)); });
+    return el;
+  }
+
+  /** google.script.run en promesse. */
+  function serveur(fn, ...args) {
+    return new Promise((ok, ko) => {
+      google.script.run.withSuccessHandler(ok).withFailureHandler((e) => ko(e && e.message ? e : new Error(String(e))))[fn](...args);
+    });
+  }
+
+  let minuterieToast;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(minuterieToast);
+    minuterieToast = setTimeout(() => { t.hidden = true; }, 3500);
+  }
+
+  let ETAT = { categories: [], tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05 };
+
+  // ---------- Onglets ----------
+  function afficherVue(nom) {
+    document.querySelectorAll('.vue').forEach((v) => v.classList.toggle('active', v.id === 'vue-' + nom));
+    document.querySelectorAll('.onglet').forEach((o) => o.classList.toggle('active', o.dataset.vue === nom));
+    if (nom === 'verifier') chargerAVerifier();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.onglet').forEach((o) => o.addEventListener('click', () => afficherVue(o.dataset.vue)));
+
+  // ---------- Résumé ----------
+  async function chargerEtat() {
+    try {
+      ETAT = await serveur('apiEtat');
+    } catch (e) {
+      $('#rMontant').textContent = '—';
+      $('#rEcheance').textContent = 'Erreur : ' + e.message;
+      return;
+    }
+    $('#rTrimestre').textContent = ETAT.trimestre ? '(' + ETAT.trimestre + ')' : '';
+    $('#rMontant').textContent = fmt(Math.max(0, ETAT.aMettreDeCote));
+    $('#rEcheance').textContent = ETAT.aMettreDeCote < 0
+      ? 'Remboursement prévu de ' + fmt(-ETAT.aMettreDeCote) + ' · échéance ' + ETAT.echeance
+      : 'TPS + TVQ nettes à ce jour · échéance ' + ETAT.echeance;
+    const prec = $('#rPrecedent');
+    prec.hidden = !(ETAT.precedentAPayer && ETAT.montantPrecedent > 0);
+    prec.textContent = ETAT.trimestrePrecedent + ' : ' + fmt(ETAT.montantPrecedent) + ' à remettre au plus tard le ' + ETAT.echeancePrecedente;
+    $('#rCle').hidden = ETAT.cleConfiguree;
+    majBadge(ETAT.aVerifier);
+    $('#lienDossier').href = ETAT.urlDossier;
+    $('#enAttente').textContent = ETAT.enAttente ? ETAT.enAttente + ' fichier(s) en attente.' : '';
+  }
+
+  function majBadge(n) {
+    const b = $('#badge');
+    b.hidden = !n;
+    b.textContent = n > 99 ? '99+' : String(n);
+  }
+
+  $('#btnRafraichir').addEventListener('click', () => {
+    chargerEtat();
+    if ($('#vue-verifier').classList.contains('active')) chargerAVerifier();
+  });
+
+  // ---------- Envoi de factures ----------
+  const TAILLE_MAX_IMAGE = 2000; // px, côté le plus long
+  const file = [];
+  let envoiEnCours = false;
+
+  function lireBase64(blob) {
+    return new Promise((ok, ko) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result).split(',')[1] || '');
+      r.onerror = () => ko(new Error('Lecture du fichier impossible'));
+      r.readAsDataURL(blob);
+    });
+  }
+
+  /** Réduit une photo en JPEG (≈ 300–800 Ko) : envoi rapide, lecture fiable. */
+  function compresserImage(fichier) {
+    return new Promise((ok, ko) => {
+      const url = URL.createObjectURL(fichier);
+      const img = new Image();
+      img.onload = () => {
+        const ratio = Math.min(1, TAILLE_MAX_IMAGE / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * ratio);
+        c.height = Math.round(img.naturalHeight * ratio);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob((b) => b ? ok(b) : ko(new Error('Compression impossible')), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Image illisible par le navigateur')); };
+      img.src = url;
+    });
+  }
+
+  async function preparer(fichier) {
+    const type = fichier.type || (/\.pdf$/i.test(fichier.name) ? 'application/pdf' : '');
+    if (type === 'application/pdf') {
+      if (fichier.size > 30 * 1024 * 1024) throw new Error('PDF trop lourd (max. 30 Mo)');
+      return { nom: fichier.name, type, donnees: await lireBase64(fichier) };
+    }
+    if (type.startsWith('image/') || /\.(heic|heif)$/i.test(fichier.name)) {
+      try {
+        const jpeg = await compresserImage(fichier);
+        return { nom: (fichier.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', donnees: await lireBase64(jpeg) };
+      } catch (e) {
+        // Format que le navigateur ne sait pas afficher (ex. HEIC sur Chrome) : Drive s'en chargera.
+        if (fichier.size > 25 * 1024 * 1024) throw new Error('Image trop lourde');
+        return { nom: fichier.name, type: type || 'image/heic', donnees: await lireBase64(fichier) };
+      }
+    }
+    throw new Error('Format non supporté (JPG, PNG ou PDF)');
+  }
+
+  function ajouterFichiers(liste) {
+    Array.from(liste || []).forEach((f) => {
+      const etat = h('span', { class: 'etat' }, 'En attente');
+      const li = h('li', {}, h('span', { class: 'nom' }, f.name || 'Photo'), etat);
+      $('#file').prepend(li);
+      file.push({ fichier: f, li, etat });
+    });
+    traiterFile();
+  }
+
+  function majEtat(item, texte, classe, detail) {
+    item.etat.textContent = texte;
+    item.etat.className = 'etat' + (classe ? ' ' + classe : '');
+    if (detail) item.li.querySelector('.nom').textContent = detail;
+  }
+
+  async function traiterFile() {
+    if (envoiEnCours) return;
+    envoiEnCours = true;
+    while (file.length) {
+      const item = file.shift();
+      try {
+        majEtat(item, 'Préparation…');
+        const donnees = await preparer(item.fichier);
+        majEtat(item, 'Envoi…');
+        const { id } = await serveur('apiTeleverser', donnees);
+        majEtat(item, 'Lecture…');
+        const r = await serveur('apiTraiter', id);
+        if (r.enFile) {
+          majEtat(item, 'En file', '', (item.fichier.name || 'Photo') + ' — lue sous 5 min');
+        } else {
+          const d = r.depense || {};
+          const resume = [d.fournisseur, d.total !== '' ? fmt(d.total) : ''].filter(Boolean).join(' · ');
+          if (r.statut === 'OK') majEtat(item, '✓ OK', 'ok', resume);
+          else majEtat(item, '⚠ À vérifier', 'att', resume || item.fichier.name);
+        }
+      } catch (e) {
+        majEtat(item, 'Erreur', 'err', (item.fichier.name || 'Photo') + ' — ' + e.message);
+      }
+    }
+    envoiEnCours = false;
+    chargerEtat();
+  }
+
+  $('#inputPhoto').addEventListener('change', (e) => { ajouterFichiers(e.target.files); e.target.value = ''; });
+  $('#inputFichiers').addEventListener('change', (e) => { ajouterFichiers(e.target.files); e.target.value = ''; });
+
+  const zone = $('#zoneDepot');
+  ['dragenter', 'dragover'].forEach((t) => zone.addEventListener(t, (e) => { e.preventDefault(); zone.classList.add('survol'); }));
+  ['dragleave', 'drop'].forEach((t) => zone.addEventListener(t, (e) => { e.preventDefault(); zone.classList.remove('survol'); }));
+  zone.addEventListener('drop', (e) => ajouterFichiers(e.dataTransfer.files));
+  zone.addEventListener('click', () => $('#inputFichiers').click());
+  zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('#inputFichiers').click(); });
+  // Empêche le navigateur d'ouvrir un fichier lâché à côté de la zone
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+
+  // ---------- À vérifier ----------
+  async function chargerAVerifier() {
+    const conteneur = $('#listeVerifier');
+    conteneur.replaceChildren(h('p', { class: 'vide' }, 'Chargement…'));
+    let liste;
+    try {
+      liste = await serveur('apiAVerifier');
+    } catch (e) {
+      conteneur.replaceChildren(h('p', { class: 'vide' }, 'Erreur : ' + e.message));
+      return;
+    }
+    majBadge(liste.length);
+    if (!liste.length) {
+      conteneur.replaceChildren(h('p', { class: 'vide' }, '🎉 Rien à vérifier.'));
+      return;
+    }
+    conteneur.replaceChildren(...liste.map(carteFacture));
+  }
+
+  function carteFacture(f) {
+    const champ = (nom, libelle, valeur, opts) => h('label', { class: opts && opts.large ? 'large' : null }, libelle,
+      h('input', Object.assign({ name: nom, value: valeur }, (opts && opts.attrs) || { type: 'text', inputmode: 'decimal' })));
+
+    const options = ETAT.categories.map((c) => h('option', { value: c.nom, selected: c.nom === f.categorie }, c.nom));
+    if (f.categorie && !ETAT.categories.some((c) => c.nom === f.categorie)) options.unshift(h('option', { selected: true }, f.categorie));
+    const select = h('select', { name: 'categorie' }, options);
+
+    const ecart = h('p', { class: 'ecart' });
+    const form = h('form', { class: 'champs' },
+      champ('date', 'Date', f.date, { attrs: { type: 'date' } }),
+      h('label', {}, '% usage affaires', h('input', { name: 'usage', type: 'number', min: 0, max: 100, step: 1, value: Math.round((f.usage === '' ? 1 : f.usage) * 100) })),
+      champ('fournisseur', 'Fournisseur', f.fournisseur, { large: true, attrs: { type: 'text' } }),
+      h('label', { class: 'large' }, 'Catégorie', select),
+      champ('sousTotal', 'Sous-total', versChamp(f.sousTotal)),
+      champ('total', 'Total', versChamp(f.total)),
+      champ('tps', 'TPS', versChamp(f.tps)),
+      champ('tvq', 'TVQ', versChamp(f.tvq)),
+    );
+
+    const lire = () => {
+      const v = Object.fromEntries(new FormData(form).entries());
+      return {
+        ligne: f.ligne, fichierId: f.fichierId, date: v.date, fournisseur: v.fournisseur, categorie: v.categorie,
+        sousTotal: nombre(v.sousTotal), tps: nombre(v.tps), tvq: nombre(v.tvq), total: nombre(v.total),
+        usage: nombre(v.usage) === null ? 1 : nombre(v.usage) / 100,
+      };
+    };
+    const majEcart = () => {
+      const v = lire();
+      const e = r2((v.sousTotal || 0) + (v.tps || 0) + (v.tvq || 0) - (v.total || 0));
+      const ok = Math.abs(e) <= ETAT.tolerance;
+      ecart.className = 'ecart ' + (ok ? 'ok' : 'err');
+      ecart.textContent = ok ? '✓ Sous-total + taxes = total' : '✗ Écart de ' + fmt(e) + ' entre sous-total + taxes et total';
+    };
+    form.addEventListener('input', majEcart);
+    select.addEventListener('change', () => {
+      const c = ETAT.categories.find((x) => x.nom === select.value);
+      if (c) form.elements.usage.value = Math.round(c.usage * 100);
+    });
+
+    const set = (nom, n) => { form.elements[nom].value = versChamp(n); };
+    const btnTaxes = h('button', { type: 'button', class: 'bouton-secondaire petit', onclick: () => {
+      const st = nombre(form.elements.sousTotal.value) || 0;
+      const tps = r2(st * ETAT.tauxTps), tvq = r2(st * ETAT.tauxTvq);
+      set('tps', tps); set('tvq', tvq); set('total', st + tps + tvq); majEcart();
+    } }, 'Taxes depuis sous-total');
+    const btnDepuisTotal = h('button', { type: 'button', class: 'bouton-secondaire petit', onclick: () => {
+      const t = nombre(form.elements.total.value) || 0;
+      const st = r2(t / (1 + ETAT.tauxTps + ETAT.tauxTvq));
+      const tps = r2(st * ETAT.tauxTps);
+      set('sousTotal', st); set('tps', tps); set('tvq', r2(t - st - tps)); majEcart();
+    } }, 'Taxes incluses dans total');
+
+    const carte = h('article', { class: 'carte' });
+    const btnValider = h('button', { type: 'button', class: 'bouton-principal', onclick: async () => {
+      btnValider.disabled = true;
+      btnValider.textContent = 'Enregistrement…';
+      try {
+        const r = await serveur('apiValider', lire());
+        majBadge(r.restantes);
+        carte.remove();
+        toast('Facture validée');
+        if (!$('#listeVerifier').children.length) chargerAVerifier();
+        chargerEtat();
+      } catch (e) {
+        toast(e.message);
+        btnValider.disabled = false;
+        btnValider.textContent = '✓ Valider';
+      }
+    } }, '✓ Valider');
+
+    const apercu = f.fichierId
+      ? h('a', { href: 'https://drive.google.com/file/d/' + encodeURIComponent(f.fichierId) + '/view', target: '_blank', rel: 'noopener', title: 'Ouvrir la facture' },
+          h('img', { class: 'apercu-img', alt: 'Aperçu de la facture', loading: 'lazy',
+            src: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.fichierId) + '&sz=w800',
+            onerror: (e) => { e.target.replaceWith(h('span', { class: 'bouton-secondaire petit' }, 'Ouvrir la facture')); } }))
+      : h('span', { class: 'aide' }, 'Saisie manuelle (sans image)');
+
+    carte.append(h('div', { class: 'facture' },
+      h('div', {}, apercu),
+      h('div', {},
+        f.remarques ? h('p', { class: 'raisons' }, f.remarques) : null,
+        form, ecart,
+        h('div', { class: 'actions' }, btnTaxes, btnDepuisTotal),
+        h('div', { class: 'actions' }, btnValider))));
+    majEcart();
+    return carte;
+  }
+
+  // ---------- Revenu ----------
+  const formRevenu = $('#formRevenu');
+  const aujourdhui = () => {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  formRevenu.elements.date.value = aujourdhui();
+
+  function apercuRevenu() {
+    const m = nombre(formRevenu.elements.montant.value);
+    const t = formRevenu.elements.taxes.value;
+    if (m === null) { $('#apercuRevenu').textContent = ''; return; }
+    const tps = t === 'Aucune' ? 0 : r2(m * ETAT.tauxTps);
+    const tvq = t === 'TPS+TVQ' ? r2(m * ETAT.tauxTvq) : 0;
+    $('#apercuRevenu').textContent = 'TPS ' + fmt(tps) + ' · TVQ ' + fmt(tvq) + ' · Total ' + fmt(m + tps + tvq);
+  }
+  formRevenu.addEventListener('input', apercuRevenu);
+
+  formRevenu.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = formRevenu.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      await serveur('apiAjouterRevenu', Object.fromEntries(new FormData(formRevenu).entries()));
+      toast('Revenu ajouté');
+      formRevenu.reset();
+      formRevenu.elements.date.value = aujourdhui();
+      apercuRevenu();
+      chargerEtat();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  chargerEtat();
+})();
+</script>

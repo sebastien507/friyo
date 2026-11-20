@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <header class="entete">
+    <h1>Factures</h1>
+    <button id="btnRafraichir" class="btn-icone" type="button" aria-label="Rafraîchir">↻</button>
+  </header>
+
+  <main>
+    <section id="resume" class="carte resume" aria-live="polite">
+      <div class="resume-ligne">
+        <span class="etiquette">À mettre de côté <span id="rTrimestre"></span></span>
+        <strong id="rMontant" class="montant">…</strong>
+      </div>
+      <div class="sous" id="rEcheance"></div>
+      <div class="sous alerte" id="rPrecedent" hidden></div>
+      <div class="sous alerte" id="rCle" hidden>Clé API Claude non configurée : menu Factures › Définir la clé API Claude dans le classeur.</div>
+    </section>
+
+    <!-- AJOUTER -->
+    <section id="vue-ajouter" class="vue active">
+      <label class="gros-bouton" for="inputPhoto">
+        <span class="gros-icone" aria-hidden="true">📷</span>
+        <span>Prendre une photo</span>
+      </label>
+      <input id="inputPhoto" type="file" accept="image/*" capture="environment" hidden>
+
+      <label class="bouton-secondaire" for="inputFichiers">Choisir un fichier</label>
+      <input id="inputFichiers" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,application/pdf" multiple hidden>
+
+      <div id="zoneDepot" class="zone-depot" tabindex="0">
+        <strong>Glissez-déposez vos factures ici</strong>
+        <span>JPG, PNG ou PDF — plusieurs à la fois</span>
+      </div>
+
+      <ul id="file" class="file-attente" aria-live="polite"></ul>
+
+      <p class="aide">Vous pouvez aussi déposer les fichiers directement dans le dossier Drive
+        <a id="lienDossier" href="#" target="_blank" rel="noopener">« Factures à traiter »</a> : ils sont lus automatiquement aux 5 minutes.
+        <span id="enAttente"></span></p>
+    </section>
+
+    <!-- À VÉRIFIER -->
+    <section id="vue-verifier" class="vue">
+      <div id="listeVerifier"></div>
+    </section>
+
+    <!-- REVENU -->
+    <section id="vue-revenu" class="vue">
+      <form id="formRevenu" class="carte formulaire" autocomplete="off">
+        <h2>Nouveau revenu</h2>
+        <label>Date<input name="date" type="date" required></label>
+        <label>Client<input name="client" type="text" required></label>
+        <label>Description<input name="description" type="text"></label>
+        <div class="deux-col">
+          <label>Montant avant taxes<input name="montant" type="text" inputmode="decimal" required placeholder="0,00"></label>
+          <label>N° facture<input name="noFacture" type="text"></label>
+        </div>
+        <label>Taxes facturées
+          <select name="taxes">
+            <option>TPS+TVQ</option>
+            <option>TPS seulement</option>
+            <option>Aucune</option>
+          </select>
+        </label>
+        <p class="apercu" id="apercuRevenu"></p>
+        <button class="bouton-principal" type="submit">Ajouter le revenu</button>
+      </form>
+    </section>
+  </main>
+
+  <nav class="onglets" role="tablist">
+    <button class="onglet active" data-vue="ajouter" role="tab" type="button"><span aria-hidden="true">＋</span>Ajouter</button>
+    <button class="onglet" data-vue="verifier" role="tab" type="button"><span aria-hidden="true">✓</span>À vérifier <b id="badge" class="badge" hidden></b></button>
+    <button class="onglet" data-vue="revenu" role="tab" type="button"><span aria-hidden="true">$</span>Revenu</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <?!= include('App'); ?>
+</body>
+</html>
