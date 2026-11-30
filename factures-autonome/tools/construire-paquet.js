@@ -9,7 +9,8 @@ const sortie = path.join(racine, 'paquet');
 const lire = (f) => fs.readFileSync(path.join(src, f), 'utf8');
 
 // Config en premier : les autres fichiers utilisent ses constantes.
-const ordre = ['Config.gs', 'Logique.gs', 'Commun.gs', 'Claude.gs', 'Traitement.gs', 'Installation.gs', 'WebApp.gs', 'Formulaire.gs', 'Menu.gs'];
+// Installation en premier : Apps Script propose par défaut la première fonction publique du fichier (installer).
+const ordre = ['Installation.gs', 'Config.gs', 'Logique.gs', 'Commun.gs', 'Claude.gs', 'Traitement.gs', 'WebApp.gs', 'Formulaire.gs', 'Menu.gs'];
 const autres = fs.readdirSync(src).filter((f) => f.endsWith('.gs') && !ordre.includes(f));
 if (autres.length) throw new Error('Fichiers .gs non listés : ' + autres.join(', '));
 
