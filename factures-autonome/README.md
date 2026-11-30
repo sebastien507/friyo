@@ -8,6 +8,8 @@ Ordinateur (glisser-déposer) ─┼─► Drive « Factures à traiter » ─�
 App Google Drive / drive.google.com ─┘                                         └─► Drive « Factures traitées/AAAA-MM »
 ```
 
+**App iPhone native** : voir [`mobile/README.md`](mobile/README.md) (Expo, installée par TestFlight, appairée au classeur par code QR).
+
 ## Contenu
 
 | Fichier | Rôle |
@@ -20,6 +22,8 @@ App Google Drive / drive.google.com ─┘                                      
 | `src/WebApp.gs`, `Index.html`, `Styles.html`, `App.html` | Application web responsive, au look de CapScope (mêmes couleurs, police Inter, logo, barre latérale) |
 | `src/Formulaire.gs` | Google Form optionnel pour saisir les revenus |
 | `src/Menu.gs` | Menu « Factures » dans le classeur |
+| `src/Mobile.gs` | API de l'app iPhone (`doPost`, code secret appairé par QR) |
+| `mobile/` | App iPhone (Expo / React Native) |
 
 ## Installation (≈ 10 minutes)
 
@@ -94,6 +98,7 @@ Google Apps Script, Sheets, Drive et Forms : gratuits avec un compte Google (quo
 
 ```bash
 node tests/logique.test.js   # règles de validation et calculs fiscaux
+node tests/mobile.test.js    # sécurité de l'API mobile
 node tests/ui.test.js        # interface (Playwright) avec un faux google.script.run
 node tools/construire-paquet.js # paquet d'installation (paquet/)
 node tools/construire-demo.js # démo autonome (données fictives) dans demo/index.html

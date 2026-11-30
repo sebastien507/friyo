@@ -11,6 +11,9 @@ function onOpen() {
     .addItem('Tester la connexion à Claude', 'testerCleApiMenu')
     .addItem('Créer le formulaire de revenus (Google Forms)', 'creerFormulaireRevenus')
     .addSeparator()
+    .addItem('Appairer l\'app iPhone', 'appairerIphone')
+    .addItem('Révoquer l\'app iPhone', 'revoquerIphone')
+    .addSeparator()
     .addItem('Installer / réparer', 'installer')
     .addToUi();
 }

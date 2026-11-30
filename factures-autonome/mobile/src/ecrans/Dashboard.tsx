@@ -1,0 +1,138 @@
+// Dashboard : tuiles, entrées vs sorties par mois, taxes par trimestre, catégories, résumé à copier.
+import React, { useEffect, useState } from 'react';
+import { Share, View } from 'react-native';
+import type { Dashboard as Donnees } from '../api';
+import { couleurCategorie } from '../Fiche';
+import { argent, MOIS_COURTS, aujourdhuiIso } from '../format';
+import { useTheme } from '../theme';
+import { Bandeau, Barre, Bouton, Carte, Etiquette, LigneListe, Point, Puce, T, TitrePage, Tuile, Tuiles, useApp } from '../ui';
+
+export function Dashboard() {
+  const { appel, etat, version } = useApp();
+  const [annee, setAnnee] = useState(new Date().getFullYear());
+  const [d, setD] = useState<Donnees | null>(null);
+  const [erreur, setErreur] = useState('');
+
+  useEffect(() => {
+    let actif = true;
+    setD(null);
+    setErreur('');
+    appel<Donnees>('dashboard', annee).then((r) => actif && setD(r)).catch((e) => actif && setErreur(e.message));
+    return () => { actif = false; };
+  }, [annee, appel, version]);
+
+  const nav = (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      <Bouton titre="←" onPress={() => setAnnee(annee - 1)} style={{ minHeight: 36, paddingHorizontal: 12 }} />
+      <Bouton titre="→" onPress={() => setAnnee(annee + 1)} style={{ minHeight: 36, paddingHorizontal: 12 }} />
+    </View>
+  );
+
+  return (
+    <View>
+      <TitrePage titre="Dashboard" sousTitre={'Année ' + annee} droite={nav} />
+      {erreur ? <Bandeau type="err" icone="!" titre={erreur} /> : null}
+      {!d ? (!erreur ? <T couleur="textFaint">Chargement…</T> : null) : (
+        <>
+          <Tuiles>
+            <Tuile etiquette="Revenus" valeur={argent(d.totaux.revenus)} />
+            <Tuile etiquette="Dépenses" valeur={argent(d.totaux.depenses)} />
+            <Tuile etiquette="Déductible" valeur={argent(d.totaux.deductible)} />
+            <Tuile etiquette="Bénéfice estimé" valeur={argent(d.totaux.benefice)} />
+          </Tuiles>
+          {d.aVerifier
+            ? <Bandeau type="att" icone="!" titre={d.aVerifier + ' facture(s) à vérifier'} texte="Les totaux les incluent déjà." />
+            : <Bandeau type="ok" icone="✓" titre="Toutes les factures sont vérifiées" />}
+
+          <Carte>
+            <T poids="gras" taille={13} style={{ marginBottom: 12 }}>Entrées vs sorties par mois</T>
+            <Graphique mois={d.mois} />
+          </Carte>
+
+          <Carte>
+            <T poids="gras" taille={13} style={{ marginBottom: 6 }}>TPS + TVQ à remettre : {argent(d.totaux.net)}</T>
+            {d.trimestres.map((q, i) => {
+              const ech = d.echeances[i];
+              const vide = !q.percues && !q.payees;
+              return (
+                <LigneListe key={q.q} premier={i === 0}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <T poids="gras">T{q.q}</T>
+                    {vide ? null : ech < aujourdhuiIso() ? <Puce type="neutre" texte="Échéance passée" /> : <Puce type="att" texte={'Avant le ' + ech} />}
+                    <T poids="gras" style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}>{argent(q.net)}</T>
+                  </View>
+                  <T taille={11} couleur="textFaint" style={{ marginTop: 3 }}>Perçues {argent(q.percues)} · CTI/RTI {argent(q.payees)}</T>
+                </LigneListe>
+              );
+            })}
+          </Carte>
+
+          <Carte>
+            <Etiquette style={{ marginBottom: 8 }}>Par catégorie</Etiquette>
+            {!d.categories.length ? <T couleur="textFaint">Aucune dépense cette année.</T> : d.categories.map((c, i) => {
+              const couleur = couleurCategorie(etat?.categories ?? [], c.nom);
+              return (
+                <LigneListe key={c.nom} premier={i === 0}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <Point couleur={couleur} />
+                    <T poids="gras" style={{ flex: 1 }} lignes={1}>{c.nom}</T>
+                    <T poids="gras" style={{ fontVariant: ['tabular-nums'] }}>{argent(c.total)}</T>
+                  </View>
+                  <Barre pct={c.total > 0 ? (c.deductible / c.total) * 100 : 0} couleur={couleur} />
+                  <T taille={11} couleur="textFaint" style={{ marginTop: 4 }}>Déductible {argent(c.deductible)}{c.t2125 ? ' · ligne ' + c.t2125 : ''}</T>
+                </LigneListe>
+              );
+            })}
+          </Carte>
+
+          <Carte>
+            <T poids="gras" taille={13} style={{ marginBottom: 8 }}>À déclarer (T2125 / TP-80-V)</T>
+            <Bouton titre="Partager le résumé" onPress={() => Share.share({ message: resume(d) })} />
+          </Carte>
+        </>
+      )}
+    </View>
+  );
+}
+
+function Graphique({ mois }: { mois: Donnees['mois'] }) {
+  const t = useTheme();
+  const max = Math.max(1, ...mois.map((m) => Math.max(m.entrees, m.sorties)));
+  const H = 140;
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: H, gap: 4, borderBottomWidth: 1, borderBottomColor: t.textFaint }}>
+        {mois.map((m, i) => (
+          <View key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 1 }}>
+            <View style={{ width: '44%', height: (m.entrees / max) * H, backgroundColor: t.green, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+            <View style={{ width: '44%', height: (m.sorties / max) * H, backgroundColor: t.accent, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 4, marginTop: 4 }}>
+        {MOIS_COURTS.map((m, i) => <T key={i} taille={10} couleur="textMuted" style={{ flex: 1, textAlign: 'center' }}>{m}</T>)}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: t.green }} /><T taille={11} couleur="textMuted">Entrées</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: t.accent }} /><T taille={11} couleur="textMuted">Sorties</T></View>
+        <T taille={11} couleur="textFaint" style={{ marginLeft: 'auto' }}>max {argent(max)}</T>
+      </View>
+    </View>
+  );
+}
+
+function resume(d: Donnees): string {
+  const parLigne: Record<string, { montant: number; noms: string[] }> = {};
+  d.categories.forEach((c) => {
+    if (!(c.deductible > 0)) return;
+    const cle = String(c.t2125 || 'Autre');
+    parLigne[cle] = parLigne[cle] || { montant: 0, noms: [] };
+    parLigne[cle].montant += c.deductible;
+    parLigne[cle].noms.push(c.nom);
+  });
+  const lignes = ['Année ' + d.annee, 'Revenus bruts (avant taxes) : ' + argent(d.totaux.revenus)];
+  Object.keys(parLigne).sort().forEach((k) => lignes.push('Ligne ' + k + ' – ' + parLigne[k].noms.join(', ') + ' : ' + argent(parLigne[k].montant)));
+  lignes.push('Total des dépenses déductibles : ' + argent(d.totaux.deductible));
+  lignes.push('Revenu net estimé : ' + argent(d.totaux.benefice));
+  return lignes.join('\n');
+}

@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Factures",
+    "slug": "factures-autonome",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F3F5F8",
+      "dark": {
+        "image": "./assets/splash-icon.png",
+        "backgroundColor": "#0E1217"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.sebastienbire.factures",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "fr_CA",
+        "CFBundleLocalizations": ["fr"]
+      }
+    },
+    "android": {
+      "package": "com.sebastienbire.factures",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Face ID protège l'accès à vos données comptables."
+        }
+      ],
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "L'appareil photo sert à photographier vos factures et à scanner le code d'appairage.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Les photos servent à choisir des factures déjà photographiées.",
+          "cameraPermission": "L'appareil photo sert à photographier vos factures.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

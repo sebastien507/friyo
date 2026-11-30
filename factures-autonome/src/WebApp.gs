@@ -4,6 +4,9 @@
  */
 
 function doGet() {
+  try { verifierAcces_(); } catch (e) {
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Accès refusé.</p>').setTitle('Factures');
+  }
   const page = HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Factures')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
@@ -30,6 +33,7 @@ function include(nom) {
 
 /** Résumé affiché en haut de l'app. */
 function apiEtat() {
+  verifierAcces_();
   const p = lireParams_();
   const t = feuille_(NOMS.TAXES).getRange('B15:B21').getValues().map(function (r) { return r[0]; });
   const enAttente = (function () {
@@ -74,6 +78,7 @@ function compterAVerifier_() {
  * @param {{nom:string, type:string, donnees:string}} f
  */
 function apiTeleverser(f) {
+  verifierAcces_();
   if (!f || !f.donnees) throw new Error('Fichier vide');
   const type = String(f.type || 'application/octet-stream');
   if (!estTypeSupporte_(type)) throw new Error('Format non supporté : ' + type + ' (JPG, PNG ou PDF)');
@@ -90,6 +95,7 @@ function apiTeleverser(f) {
  * et le déclencheur s'en chargera.
  */
 function apiTraiter(fichierId) {
+  verifierAcces_();
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(20000)) return { enFile: true, message: 'Traitement en cours, la facture sera lue sous peu.' };
   try {
@@ -108,6 +114,7 @@ function apiTraiter(fichierId) {
 
 /** Liste des dépenses « À vérifier », les plus récentes en premier. */
 function apiAVerifier() {
+  verifierAcces_();
   const sh = feuille_(NOMS.DEPENSES);
   const n = sh.getLastRow();
   if (n < 2) return [];
@@ -122,6 +129,7 @@ function apiAVerifier() {
 
 /** Enregistre une correction et passe la dépense à « OK ». */
 function apiValider(d) {
+  verifierAcces_();
   const sh = feuille_(NOMS.DEPENSES);
   const p = lireParams_();
   let no = d.fichierId ? ligneParFichierId_(sh, d.fichierId) : 0;
@@ -155,6 +163,7 @@ function apiValider(d) {
 
 /** Ajoute un revenu (facture émise à un client). */
 function apiAjouterRevenu(d) {
+  verifierAcces_();
   const date = parseDateIso_(d.date);
   if (!date) throw new Error('Date invalide');
   const montant = versNombre_(d.montant);
@@ -207,6 +216,7 @@ function lireRevenus_() {
 
 /** Données de l'écran Dashboard pour une année. */
 function apiDashboard(annee) {
+  verifierAcces_();
   const p = lireParams_();
   annee = Number(annee) || new Date().getFullYear();
   const depenses = lireDepenses_();
@@ -221,6 +231,7 @@ function apiDashboard(annee) {
 
 /** Les dernières dépenses ajoutées (colonne de droite). */
 function apiRecentes() {
+  verifierAcces_();
   return lireDepenses_()
     .sort(function (a, b) { return (b.ajoute instanceof Date ? b.ajoute.getTime() : 0) - (a.ajoute instanceof Date ? a.ajoute.getTime() : 0) || b.ligne - a.ligne; })
     .slice(0, 6)
@@ -255,6 +266,7 @@ function lireKilometrage_(annee) {
 
 /** Données de l'écran Kilométrage. */
 function apiKilometrage(annee) {
+  verifierAcces_();
   annee = Number(annee) || new Date().getFullYear();
   const k = lireKilometrage_(annee);
   // Destinations déjà utilisées (la plus récente d'abord) pour la saisie rapide.
@@ -287,6 +299,7 @@ function apiKilometrage(annee) {
 
 /** Ajoute un trajet d'affaires. */
 function apiAjouterTrajet(d) {
+  verifierAcces_();
   const date = parseDateIso_(d.date);
   if (!date) throw new Error('Date invalide');
   const km = versNombre_(d.km);
@@ -302,6 +315,7 @@ function apiAjouterTrajet(d) {
 
 /** Enregistre les lectures d'odomètre d'une année. */
 function apiOdometre(d) {
+  verifierAcces_();
   const annee = Number(d.annee);
   if (!(annee >= 2000 && annee <= 2100)) throw new Error('Année invalide');
   const debut = versNombre_(d.debut), fin = versNombre_(d.fin);
