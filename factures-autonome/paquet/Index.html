@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="logo" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="246.5 17.6" stroke-dashoffset="-8.8" transform="rotate(-90 50 50)"/>
+      <circle cx="50" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-dasharray="106.8 50.3" transform="rotate(90 50 50)"/>
+    </symbol>
+  </svg>
+
+  <div class="coquille">
+    <aside class="laterale">
+      <div class="logo"><svg width="26" height="26"><use href="#logo"/></svg><span>Factures</span></div>
+      <nav class="nav">
+        <button class="nav-item active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
+        <button class="nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
+        <button class="nav-item" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier <b class="badge" data-badge hidden></b></button>
+        <button class="nav-item" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
+        <button class="nav-item" data-vue="km" type="button"><span class="ico">🚗</span>Kilométrage</button>
+        <div class="nav-sep"></div>
+        <a class="nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
+        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📁</span>Dossier Drive</a>
+      </nav>
+      <div class="lateral-pied">TPS/TVQ · Québec</div>
+    </aside>
+
+    <div class="contenu">
+      <header class="entete-mobile">
+        <div class="logo"><svg width="24" height="24"><use href="#logo"/></svg><span>Factures</span></div>
+        <button id="btnRafraichirMobile" class="btn carre" type="button" aria-label="Rafraîchir">↻</button>
+      </header>
+
+      <main class="page">
+        <!-- ENTRÉE -->
+        <section id="vue-entree" class="vue active">
+          <div class="deux-zones">
+            <div>
+              <div class="titre-page">
+                <div>
+                  <h1>Nouvelle facture</h1>
+                  <div class="sous-titre">Photographiez ou déposez une facture : elle est lue et classée automatiquement.</div>
+                </div>
+              </div>
+
+              <div id="bandeauTaxes" class="bandeau ok" style="margin-bottom:12px">
+                <span class="rond">$</span>
+                <div>
+                  <strong>À mettre de côté <span id="rTrimestre"></span> : <span id="rMontant">…</span></strong>
+                  <small id="rEcheance"></small>
+                </div>
+              </div>
+              <div id="rPrecedent" class="bandeau att" style="margin-bottom:12px" hidden>
+                <span class="rond">!</span><div><strong id="rPrecedentTexte"></strong></div>
+              </div>
+              <div id="rCle" class="bandeau err" style="margin-bottom:12px" hidden>
+                <span class="rond">!</span>
+                <div><strong>Clé API Claude non configurée</strong><small>Dans le classeur : menu Factures › Définir la clé API Claude.</small></div>
+              </div>
+
+              <div class="carte">
+                <label class="gros-bouton" for="inputPhoto"><span class="ico" aria-hidden="true">📷</span>Prendre une photo</label>
+                <input id="inputPhoto" type="file" accept="image/*" capture="environment" hidden>
+
+                <div id="zoneDepot" class="zone-depot" tabindex="0">
+                  <strong>Glissez-déposez vos factures ici</strong>
+                  <span>JPG, PNG ou PDF, plusieurs à la fois</span>
+                </div>
+
+                <label class="btn" for="inputFichiers" style="width:100%">Choisir un fichier</label>
+                <input id="inputFichiers" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,application/pdf" multiple hidden>
+
+                <div id="fileAttente" style="margin-top:12px"></div>
+
+                <p class="faible" style="font-size:12px;margin:12px 0 0">
+                  Vous pouvez aussi déposer les fichiers dans le dossier Drive
+                  <a data-lien="dossier" href="#" target="_blank" rel="noopener">« Factures à traiter »</a> : ils sont lus aux 5 minutes.
+                  <span id="enAttente"></span>
+                </p>
+              </div>
+            </div>
+
+            <aside>
+              <div class="titre-page" style="margin-bottom:12px"><h2 style="margin:0">Dépenses récentes</h2></div>
+              <div id="listeRecentes"><p class="faible">Chargement…</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section id="vue-dashboard" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>Dashboard</h1>
+              <div class="sous-titre">Année <span id="dAnnee"></span></div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn carre" type="button" id="anneePrec" aria-label="Année précédente">←</button>
+              <button class="btn carre" type="button" id="anneeSuiv" aria-label="Année suivante">→</button>
+              <button class="btn petit" type="button" id="anneeCourante">Aujourd'hui</button>
+            </div>
+          </div>
+          <div id="dashContenu"><p class="faible">Chargement…</p></div>
+        </section>
+
+        <!-- À VÉRIFIER -->
+        <section id="vue-verifier" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>À vérifier</h1>
+              <div class="sous-titre">Factures dont la lecture est incertaine ou dont les montants ne balancent pas.</div>
+            </div>
+          </div>
+          <div id="listeVerifier"></div>
+        </section>
+
+        <!-- REVENUS -->
+        <section id="vue-revenu" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>Nouveau revenu</h1>
+              <div class="sous-titre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
+            </div>
+          </div>
+          <form id="formRevenu" class="carte formulaire" autocomplete="off">
+            <div class="champ">
+              <span class="etiquette">Date</span>
+              <div style="display:flex;gap:8px">
+                <input name="date" type="date" required>
+                <button class="btn" type="button" id="revAujourdhui">Aujourd'hui</button>
+              </div>
+            </div>
+            <label class="champ"><span class="etiquette">Client</span><input name="client" type="text" required></label>
+            <label class="champ"><span class="etiquette">Description <span class="opt">(optionnel)</span></span><input name="description" type="text"></label>
+            <div class="deux-col">
+              <label class="champ"><span class="etiquette">Montant avant taxes</span><input name="montant" type="text" inputmode="decimal" required placeholder="0,00"></label>
+              <label class="champ"><span class="etiquette">N° facture <span class="opt">(optionnel)</span></span><input name="noFacture" type="text"></label>
+            </div>
+            <div class="champ">
+              <span class="etiquette">Taxes facturées</span>
+              <div class="segment" id="segTaxes">
+                <button type="button" class="actif" data-valeur="TPS+TVQ">TPS + TVQ</button>
+                <button type="button" data-valeur="TPS seulement">TPS seulement</button>
+                <button type="button" data-valeur="Aucune">Aucune</button>
+              </div>
+              <input type="hidden" name="taxes" value="TPS+TVQ">
+            </div>
+            <p class="apercu" id="apercuRevenu"></p>
+            <button class="btn-principal" type="submit">Enregistrer le revenu</button>
+          </form>
+        </section>
+
+        <!-- KILOMÉTRAGE -->
+        <section id="vue-km" class="vue">
+          <div class="deux-zones">
+            <div>
+              <div class="titre-page">
+                <div>
+                  <h1>Kilométrage</h1>
+                  <div class="sous-titre">Registre des déplacements d'affaires <span id="kmAnnee"></span>, exigé par l'ARC et Revenu Québec.</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <button class="btn carre" type="button" id="kmPrec" aria-label="Année précédente">←</button>
+                  <button class="btn carre" type="button" id="kmSuiv" aria-label="Année suivante">→</button>
+                  <button class="btn petit" type="button" id="kmCourante">Aujourd'hui</button>
+                </div>
+              </div>
+
+              <form id="formTrajet" class="carte formulaire" autocomplete="off" style="max-width:none;margin-bottom:12px">
+                <h2>Nouveau trajet</h2>
+                <div class="champ">
+                  <span class="etiquette">Date</span>
+                  <div style="display:flex;gap:8px">
+                    <input id="kmDate" name="date" type="date" required>
+                    <button class="btn" type="button" id="kmAujourdhui">Aujourd'hui</button>
+                  </div>
+                </div>
+                <label class="champ"><span class="etiquette">Destination</span>
+                  <input id="kmDestination" name="destination" type="text" list="kmDestinations" required placeholder="Ex. Taktik, Laval">
+                </label>
+                <datalist id="kmDestinations"></datalist>
+                <label class="champ"><span class="etiquette">Motif <span class="opt">(client, projet)</span></span>
+                  <input id="kmMotif" name="motif" type="text" placeholder="Ex. Rencontre de suivi">
+                </label>
+                <div class="deux-col">
+                  <label class="champ"><span class="etiquette">Km (aller)</span>
+                    <input id="kmKm" name="km" type="text" inputmode="decimal" required placeholder="0">
+                  </label>
+                  <div class="champ">
+                    <span class="etiquette">Trajet</span>
+                    <div class="segment" id="segAllerRetour">
+                      <button type="button" class="actif" data-valeur="oui">Aller-retour</button>
+                      <button type="button" data-valeur="non">Aller simple</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="apercu" id="apercuTrajet"></p>
+                <button class="btn-principal" type="submit">Enregistrer le trajet</button>
+              </form>
+
+              <div id="kmBandeau" class="bandeau att" style="margin-bottom:12px">
+                <span class="rond">🚗</span><div><strong id="kmBandeauTitre">…</strong><small id="kmBandeauTexte"></small></div>
+              </div>
+              <div class="grille-tuiles" id="kmTuiles"></div>
+
+
+              <form id="formOdometre" class="carte formulaire" autocomplete="off" style="max-width:none">
+                <h2>Odomètre <span id="odoAnnee"></span></h2>
+                <div class="deux-col">
+                  <label class="champ"><span class="etiquette">Début d'année</span>
+                    <input id="odoDebut" name="debut" type="text" inputmode="numeric" placeholder="Ex. 48 210">
+                  </label>
+                  <label class="champ"><span class="etiquette">Fin d'année <span class="opt">(ou lecture actuelle)</span></span>
+                    <input id="odoFin" name="fin" type="text" inputmode="numeric" placeholder="Ex. 63 950">
+                  </label>
+                </div>
+                <button class="btn" type="submit" style="width:100%">Enregistrer l'odomètre</button>
+              </form>
+            </div>
+
+            <aside>
+              <div class="titre-page" style="margin-bottom:12px"><h2 style="margin:0">Trajets récents</h2></div>
+              <div id="listeTrajets"><p class="faible">Chargement…</p></div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="onglets">
+    <button class="onglet active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
+    <button class="onglet" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
+    <button class="onglet" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier<b class="badge" data-badge hidden></b></button>
+    <button class="onglet" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
+    <button class="onglet" data-vue="km" type="button"><span class="ico">🚗</span>Km</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <?!= include('App'); ?>
+</body>
+</html>

@@ -25,12 +25,12 @@ App Google Drive / drive.google.com ─┘                                      
 
 1. **Créer le classeur** : sheets.new → nommez-le (ex. « Comptabilité 2026 »).
 2. **Ouvrir l'éditeur** : *Extensions › Apps Script*.
-3. **Copier les fichiers** de `src/` :
-   - pour chaque `.gs`, créez un fichier Script du même nom (sans l'extension) et collez le contenu ;
-   - pour chaque `.html` (`Index`, `Styles`, `App`), créez un fichier HTML du même nom ;
-   - *Paramètres du projet* › cochez « Afficher le fichier manifeste appsscript.json » et remplacez son contenu par `src/appsscript.json`.
-   - Alternative : `clasp` (`npm i -g @google/clasp`, `clasp clone <scriptId> --rootDir src`, puis `clasp push`).
-4. **Lancer `installer`** : choisissez la fonction `installer` dans la barre d'outils › Exécuter › autorisez l'accès (Sheets, Drive, Forms, requêtes externes). Cela crée les 5 onglets, les dossiers Drive *Factures à traiter* et *Factures traitées*, et le déclencheur aux 5 minutes.
+3. **Copier les 5 fichiers du dossier `paquet/`** (version prête à coller, générée depuis `src/`) :
+   - `Code.gs` : remplacez tout le contenu du fichier `Code.gs` déjà présent dans l'éditeur ;
+   - `Index.html`, `Styles.html`, `App.html` : bouton **+** › HTML, nommez-les `Index`, `Styles`, `App` (sans `.html`), collez le contenu ;
+   - `appsscript.json` : *Paramètres du projet* (roue dentée) › cochez « Afficher le fichier manifeste appsscript.json », revenez à l'éditeur et remplacez son contenu ;
+   - Alternative pour développeurs : `clasp` (`clasp clone <scriptId> --rootDir src`, puis `clasp push`).
+4. **Enregistrer** (icône disquette), puis **lancer `installer`** : choisissez la fonction `installer` dans la barre d'outils › Exécuter › autorisez l'accès (Sheets, Drive, Forms, requêtes externes). Cela crée les 5 onglets, les dossiers Drive *Factures à traiter* et *Factures traitées*, et le déclencheur aux 5 minutes.
 5. **Clé API Claude** : rechargez le classeur, puis menu *Factures › Définir la clé API Claude* (clé `sk-ant-…` obtenue sur console.anthropic.com). Elle est stockée dans les **propriétés du script**, jamais dans le classeur. Vérifiez avec *Factures › Tester la connexion à Claude*.
    (Ou à la main : *Paramètres du projet › Propriétés du script* › `ANTHROPIC_API_KEY`.)
 6. **Déployer l'app web** : *Déployer › Nouveau déploiement › Application Web*, exécuter en tant que **moi**, accès **moi uniquement**. Copiez l'URL `…/exec` (aussi disponible via *Factures › Ouvrir l'application web*).
@@ -93,5 +93,6 @@ Google Apps Script, Sheets, Drive et Forms : gratuits avec un compte Google (quo
 ```bash
 node tests/logique.test.js   # règles de validation et calculs fiscaux
 node tests/ui.test.js        # interface (Playwright) avec un faux google.script.run
+node tools/construire-paquet.js # paquet d'installation (paquet/)
 node tools/construire-demo.js # démo autonome (données fictives) dans demo/index.html
 ```
