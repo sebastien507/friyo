@@ -41,7 +41,7 @@ function installer() {
     '2. Déployez l\'app web : Déployer › Nouveau déploiement › Application Web.\n' +
     '3. Déposez vos factures dans le dossier Drive « ' + DOSSIERS.A_TRAITER + ' » ou via l\'app.\n\n' +
     'Classeur : ' + ss.getUrl();
-  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { console.log(msg); }
+  informer_(msg, ss);
 }
 
 function ORDRE_ONGLETS_() {
@@ -935,6 +935,15 @@ function ligneParFichierId_(sh, fichierId) {
 
 function formaterDate_(d) {
   return d instanceof Date ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(d || '');
+}
+
+/**
+ * Message non bloquant : journal d'exécution + notification dans le classeur.
+ * (Une boîte alert() lancée depuis l'éditeur met le script en pause jusqu'au clic sur OK.)
+ */
+function informer_(msg, ss) {
+  console.log(msg);
+  try { (ss || ss_()).toast(String(msg).slice(0, 300), 'Factures', 15); } catch (e) { /* pas de classeur ouvert */ }
 }
 
 // ======================================================== Claude.gs
