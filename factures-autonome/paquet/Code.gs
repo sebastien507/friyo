@@ -534,6 +534,8 @@ const PARAMS_DEFAUT = [
   ['SEUIL_CONFIANCE', 0.75, 'Sous ce niveau de confiance de lecture, la facture passe « À vérifier »', '0%'],
   ['DELAI_ECHEANCE_MOIS', 1, 'Mois après la fin du trimestre pour remettre la TPS/TVQ', '0'],
   ['CATEGORIE_DEFAUT', 'Autres dépenses', 'Catégorie utilisée si la catégorie proposée est inconnue', '@'],
+  ['CONFIRMER_CHAQUE_FACTURE', 'OUI', 'OUI : chaque nouvelle facture reste « À vérifier » jusqu\'à ce que vous la validiez. NON : seules les factures douteuses', '@'],
+  ['DOSSIER_CLASSEMENT', 'Factures traitées', 'Dossier Drive où ranger les factures lues (nom, lien ou ID du dossier), avec sous-dossiers AAAA-MM', '@'],
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
@@ -704,6 +706,25 @@ function categorieParNom_(p, nom) {
   return null;
 }
 
+/**
+ * Si chaque facture doit être confirmée, une facture sans problème passe quand même « À vérifier ».
+ * @return {{statut:string, raisons:string[], infos:string[]}}
+ */
+function appliquerConfirmation_(ev, p) {
+  if (ev.statut === STATUT.OK && p.confirmerChaque) {
+    return { statut: STATUT.VERIFIER, raisons: ['À confirmer (catégorie proposée par l\'IA)'], infos: ev.infos };
+  }
+  return ev;
+}
+
+/** Extrait l'ID d'un dossier Drive d'un lien ou d'un ID brut, sinon null (c'est un nom). */
+function idDossierDrive_(valeur) {
+  const s = String(valeur || '').trim();
+  const m = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{25,}$/.test(s) ? s : null;
+}
+
 /** Écart total vs sous-total + taxes, pour une correction manuelle. */
 function ecartMontants_(sousTotal, tps, tvq, total) {
   return arrondir2_((sousTotal || 0) + (tps || 0) + (tvq || 0) - (total || 0));
@@ -860,6 +881,8 @@ function lireParams_() {
     delaiMois: num_(valeurs.DELAI_ECHEANCE_MOIS, 1),
     categorieDefaut: String(valeurs.CATEGORIE_DEFAUT || 'Autres dépenses'),
     categorieVehicule: String(valeurs.CATEGORIE_VEHICULE || '').trim(),
+    confirmerChaque: String(valeurs.CONFIRMER_CHAQUE_FACTURE === undefined ? 'OUI' : valeurs.CONFIRMER_CHAQUE_FACTURE).trim().toUpperCase() !== 'NON',
+    dossierClassement: String(valeurs.DOSSIER_CLASSEMENT || DOSSIERS.TRAITEES).trim(),
     modele: String(valeurs.MODELE_CLAUDE || 'claude-opus-5-5').trim(),
     effort: String(valeurs.EFFORT_CLAUDE || 'low').trim().toLowerCase(),
     categories: categories,
@@ -892,8 +915,19 @@ function dossierATraiter_() {
   return dossierParPropriete_(PROP.DOSSIER_A_TRAITER, DOSSIERS.A_TRAITER);
 }
 
+/** Dossier de classement : paramètre DOSSIER_CLASSEMENT (nom, lien ou ID), sinon « Factures traitées ». */
 function dossierTraitees_() {
-  return dossierParPropriete_(PROP.DOSSIER_TRAITEES, DOSSIERS.TRAITEES);
+  let reglage = DOSSIERS.TRAITEES;
+  try { reglage = lireParams_().dossierClassement || DOSSIERS.TRAITEES; } catch (e) { /* classeur pas encore installé */ }
+  const id = idDossierDrive_(reglage);
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) {
+      throw new Error('Dossier de classement inaccessible (paramètre DOSSIER_CLASSEMENT) : ' + reglage);
+    }
+  }
+  if (reglage === DOSSIERS.TRAITEES) return dossierParPropriete_(PROP.DOSSIER_TRAITEES, DOSSIERS.TRAITEES);
+  const it = DriveApp.getRootFolder().getFoldersByName(reglage);
+  return it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(reglage);
 }
 
 /** « Factures traitées/AAAA-MM » (créé au besoin). */
@@ -1207,7 +1241,7 @@ function traiterUnFichier_(fichier) {
     }
   }
 
-  const ev = ex ? evaluerExtraction_(ex, p) : { statut: STATUT.VERIFIER, raisons: [erreur], infos: [] };
+  const ev = ex ? appliquerConfirmation_(evaluerExtraction_(ex, p), p) : { statut: STATUT.VERIFIER, raisons: [erreur], infos: [] };
   const date = ex ? parseDateIso_(ex.date) : null;
   const cat = ex ? categorieParNom_(p, ex.categorie) : null;
 
@@ -1247,6 +1281,7 @@ function resultatLigne_(sh, no) {
   const v = sh.getRange(no, 1, 1, NB_COL_SAISIE_DEP).getValues()[0];
   return {
     ligne: no,
+    facture: factureDeLigne_(v, no),
     statut: v[COL_DEP.STATUT - 1],
     raisons: String(v[COL_DEP.REMARQUES - 1] || ''),
     depense: {
@@ -1255,6 +1290,24 @@ function resultatLigne_(sh, no) {
       categorie: v[COL_DEP.CATEGORIE - 1],
       total: v[COL_DEP.TOTAL - 1],
     },
+  };
+}
+
+/** Fiche d'une dépense pour l'écran de vérification de l'app. */
+function factureDeLigne_(v, no) {
+  const n = function (x) { return x === '' ? '' : Number(x); };
+  return {
+    ligne: no,
+    fichierId: v[COL_DEP.FICHIER_ID - 1] || '',
+    date: formaterDate_(v[COL_DEP.DATE - 1]),
+    fournisseur: String(v[COL_DEP.FOURNISSEUR - 1] || ''),
+    categorie: String(v[COL_DEP.CATEGORIE - 1] || ''),
+    sousTotal: n(v[COL_DEP.SOUS_TOTAL - 1]),
+    tps: n(v[COL_DEP.TPS - 1]),
+    tvq: n(v[COL_DEP.TVQ - 1]),
+    total: n(v[COL_DEP.TOTAL - 1]),
+    usage: v[COL_DEP.USAGE - 1] === '' ? 1 : Number(v[COL_DEP.USAGE - 1]),
+    remarques: String(v[COL_DEP.REMARQUES - 1] || ''),
   };
 }
 
@@ -1326,6 +1379,7 @@ function apiEtat() {
     cleConfiguree: !!props_().getProperty(PROP.CLE_API),
     urlClasseur: ss_().getUrl(),
     urlDossier: dossierATraiter_().getUrl(),
+    urlClassement: (function () { try { return dossierTraitees_().getUrl(); } catch (e) { return ''; } })(),
   };
 }
 
@@ -1383,19 +1437,7 @@ function apiAVerifier() {
   const liste = [];
   valeurs.forEach(function (v, i) {
     if (v[COL_DEP.STATUT - 1] !== STATUT.VERIFIER) return;
-    liste.push({
-      ligne: i + 2,
-      fichierId: v[COL_DEP.FICHIER_ID - 1] || '',
-      date: formaterDate_(v[COL_DEP.DATE - 1]),
-      fournisseur: String(v[COL_DEP.FOURNISSEUR - 1] || ''),
-      categorie: String(v[COL_DEP.CATEGORIE - 1] || ''),
-      sousTotal: v[COL_DEP.SOUS_TOTAL - 1] === '' ? '' : Number(v[COL_DEP.SOUS_TOTAL - 1]),
-      tps: v[COL_DEP.TPS - 1] === '' ? '' : Number(v[COL_DEP.TPS - 1]),
-      tvq: v[COL_DEP.TVQ - 1] === '' ? '' : Number(v[COL_DEP.TVQ - 1]),
-      total: v[COL_DEP.TOTAL - 1] === '' ? '' : Number(v[COL_DEP.TOTAL - 1]),
-      usage: v[COL_DEP.USAGE - 1] === '' ? 1 : Number(v[COL_DEP.USAGE - 1]),
-      remarques: String(v[COL_DEP.REMARQUES - 1] || ''),
-    });
+    liste.push(factureDeLigne_(v, i + 2));
   });
   return liste.reverse().slice(0, 100);
 }

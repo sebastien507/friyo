@@ -365,6 +365,8 @@ const PARAMS_DEFAUT = [
   ['SEUIL_CONFIANCE', 0.75, 'Sous ce niveau de confiance de lecture, la facture passe « À vérifier »', '0%'],
   ['DELAI_ECHEANCE_MOIS', 1, 'Mois après la fin du trimestre pour remettre la TPS/TVQ', '0'],
   ['CATEGORIE_DEFAUT', 'Autres dépenses', 'Catégorie utilisée si la catégorie proposée est inconnue', '@'],
+  ['CONFIRMER_CHAQUE_FACTURE', 'OUI', 'OUI : chaque nouvelle facture reste « À vérifier » jusqu\'à ce que vous la validiez. NON : seules les factures douteuses', '@'],
+  ['DOSSIER_CLASSEMENT', 'Factures traitées', 'Dossier Drive où ranger les factures lues (nom, lien ou ID du dossier), avec sous-dossiers AAAA-MM', '@'],
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
@@ -531,6 +533,25 @@ function evaluerExtraction_(ex, p, maintenant) {
 function categorieParNom_(p, nom) {
   for (let i = 0; i < p.categories.length; i++) if (p.categories[i].nom === nom) return p.categories[i];
   return null;
+}
+
+/**
+ * Si chaque facture doit être confirmée, une facture sans problème passe quand même « À vérifier ».
+ * @return {{statut:string, raisons:string[], infos:string[]}}
+ */
+function appliquerConfirmation_(ev, p) {
+  if (ev.statut === STATUT.OK && p.confirmerChaque) {
+    return { statut: STATUT.VERIFIER, raisons: ['À confirmer (catégorie proposée par l\'IA)'], infos: ev.infos };
+  }
+  return ev;
+}
+
+/** Extrait l'ID d'un dossier Drive d'un lien ou d'un ID brut, sinon null (c'est un nom). */
+function idDossierDrive_(valeur) {
+  const s = String(valeur || '').trim();
+  const m = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{25,}$/.test(s) ? s : null;
 }
 
 /** Écart total vs sous-total + taxes, pour une correction manuelle. */
@@ -732,7 +753,7 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
         trimestrePrecedent: 'T' + t.qp + ' ' + t.ap, montantPrecedent: t.prec, echeancePrecedente: t.echPrec,
         precedentAPayer: t.echPrec >= iso(auj), aVerifier: DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length, enAttente: 0,
         categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
-        tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#',
+        tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#', urlClassement: '#',
         categorieVehicule: P.categorieVehicule, pctVehicule: kmAnnee(annee).pct,
       };
     },
@@ -750,9 +771,13 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     apiTraiter() {
       const l = LECTURES[compteur % LECTURES.length];
       const d = dep(auj.getMonth() + 1, auj.getDate(), l.fournisseur, l.categorie, l.st,
-        l.verifier ? { statut: STATUT.VERIFIER, remarques: l.verifier, ajoute: new Date() } : { ajoute: new Date() });
+        { statut: STATUT.VERIFIER, remarques: l.verifier || 'À confirmer (catégorie proposée par l\'IA)', ajoute: new Date() });
       DEPENSES.push(d);
-      return { statut: d.statut, depense: { fournisseur: d.fournisseur, total: d.total, date: iso(d.date), categorie: d.categorie } };
+      return {
+        statut: d.statut, depense: { fournisseur: d.fournisseur, total: d.total, date: iso(d.date), categorie: d.categorie },
+        facture: { ligne: d.id, fichierId: '', date: iso(d.date), fournisseur: d.fournisseur, categorie: d.categorie,
+          sousTotal: d.sousTotal, tps: d.tps, tvq: d.tvq, total: d.total, usage: d.usage, remarques: d.remarques },
+      };
     },
     apiAVerifier() {
       return DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).reverse().map((d) => ({
@@ -849,7 +874,8 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
         <button class="nav-item" data-vue="km" type="button"><span class="ico">🚗</span>Kilométrage</button>
         <div class="nav-sep"></div>
         <a class="nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
-        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📁</span>Dossier Drive</a>
+        <a class="nav-item" data-lien="classement" href="#" target="_blank" rel="noopener"><span class="ico">🗂️</span>Factures classées</a>
+        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📥</span>Factures à traiter</a>
       </nav>
       <div class="lateral-pied">TPS/TVQ · Québec</div>
     </aside>
@@ -906,7 +932,14 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
                   Vous pouvez aussi déposer les fichiers dans le dossier Drive
                   <a data-lien="dossier" href="#" target="_blank" rel="noopener">« Factures à traiter »</a> : ils sont lus aux 5 minutes.
                   <span id="enAttente"></span>
+                  Les factures lues sont rangées dans <a data-lien="classement" href="#" target="_blank" rel="noopener">votre dossier de classement</a>.
                 </p>
+              </div>
+
+              <div id="zoneConfirmer" hidden>
+                <h2 style="margin:20px 0 10px">À confirmer</h2>
+                <p class="faible" style="font-size:12px;margin:-6px 0 10px">Vérifiez la catégorie et les montants proposés, puis validez.</p>
+                <div id="listeConfirmer"></div>
               </div>
             </div>
 
@@ -1175,6 +1208,7 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     $('#rCle').hidden = ETAT.cleConfiguree;
     majBadge(ETAT.aVerifier);
     $$('[data-lien=dossier]').forEach((a) => { a.href = ETAT.urlDossier; });
+    $$('[data-lien=classement]').forEach((a) => { a.href = ETAT.urlClassement || ETAT.urlDossier; });
     $$('[data-lien=classeur]').forEach((a) => { a.href = ETAT.urlClasseur; });
     $('#enAttente').textContent = ETAT.enAttente ? ETAT.enAttente + ' fichier(s) en attente.' : '';
   }
@@ -1293,7 +1327,13 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
           const d = r.depense || {};
           const resume = [d.fournisseur, d.total !== '' ? fmt(d.total) : ''].filter(Boolean).join(' · ');
           if (r.statut === 'OK') majEtat(item, 'OK', 'ok', resume);
-          else majEtat(item, 'À vérifier', 'att', resume || item.fichier.name);
+          else majEtat(item, 'À confirmer', 'att', resume || item.fichier.name);
+          if (r.statut !== 'OK' && r.facture) {
+            const carte = carteFacture(r.facture);
+            $('#listeConfirmer').prepend(carte);
+            $('#zoneConfirmer').hidden = false;
+            carte.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         }
       } catch (e) {
         majEtat(item, 'Erreur', 'err', (item.fichier.name || 'Photo') + ' · ' + e.message);
@@ -1637,7 +1677,8 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
         majBadge(r.restantes);
         carte.remove();
         toast('Facture validée');
-        if (!$('#listeVerifier').children.length) chargerAVerifier();
+        $('#zoneConfirmer').hidden = !$('#listeConfirmer').children.length;
+        if (vueActive === 'verifier' && !$('#listeVerifier').children.length) chargerAVerifier();
         chargerEtat();
         chargerRecentes();
       } catch (e) {

@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const src = path.join(__dirname, '..', 'src');
 const code = ['Config.gs', 'Logique.gs'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, kmComptes_, pctUsageVehicule_, STATUT })');
+const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, kmComptes_, pctUsageVehicule_, appliquerConfirmation_, idDossierDrive_, STATUT })');
 
 const P = {
   tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, seuilConfiance: 0.75, categorieDefaut: 'Autres dépenses',
@@ -168,6 +168,21 @@ test('agregerAnnee_ applique le % du registre aux dépenses Véhicule', () => {
   assert.strictEqual(sans.totaux.deductible, 100);   // 50 + 50
   assert.strictEqual(avec.totaux.deductible, 80);    // 30 (véhicule à 30 %) + 50
   assert.strictEqual(avec.totaux.cti, 1.5 + 2.5);
+});
+
+test('confirmation systématique des nouvelles factures', () => {
+  const ok = { statut: 'OK', raisons: [], infos: ['x'] };
+  assert.strictEqual(L.appliquerConfirmation_(ok, { confirmerChaque: true }).statut, 'À vérifier');
+  assert.strictEqual(L.appliquerConfirmation_(ok, { confirmerChaque: false }).statut, 'OK');
+  const douteuse = { statut: 'À vérifier', raisons: ['Date illisible'], infos: [] };
+  assert.strictEqual(L.appliquerConfirmation_(douteuse, { confirmerChaque: true }).raisons[0], 'Date illisible');
+});
+
+test('dossier de classement : lien, ID ou nom', () => {
+  assert.strictEqual(L.idDossierDrive_('https://drive.google.com/drive/folders/1vN9rBX81ssY23pTvco4Og2-1Y9Wb8666?usp=sharing'), '1vN9rBX81ssY23pTvco4Og2-1Y9Wb8666');
+  assert.strictEqual(L.idDossierDrive_('1vN9rBX81ssY23pTvco4Og2-1Y9Wb8666'), '1vN9rBX81ssY23pTvco4Og2-1Y9Wb8666');
+  assert.strictEqual(L.idDossierDrive_('Dépenses 2026'), null);
+  assert.strictEqual(L.idDossierDrive_(''), null);
 });
 
 test('taxesRevenu_ selon l\'option', () => {

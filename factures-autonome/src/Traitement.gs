@@ -68,7 +68,7 @@ function traiterUnFichier_(fichier) {
     }
   }
 
-  const ev = ex ? evaluerExtraction_(ex, p) : { statut: STATUT.VERIFIER, raisons: [erreur], infos: [] };
+  const ev = ex ? appliquerConfirmation_(evaluerExtraction_(ex, p), p) : { statut: STATUT.VERIFIER, raisons: [erreur], infos: [] };
   const date = ex ? parseDateIso_(ex.date) : null;
   const cat = ex ? categorieParNom_(p, ex.categorie) : null;
 
@@ -108,6 +108,7 @@ function resultatLigne_(sh, no) {
   const v = sh.getRange(no, 1, 1, NB_COL_SAISIE_DEP).getValues()[0];
   return {
     ligne: no,
+    facture: factureDeLigne_(v, no),
     statut: v[COL_DEP.STATUT - 1],
     raisons: String(v[COL_DEP.REMARQUES - 1] || ''),
     depense: {
@@ -116,6 +117,24 @@ function resultatLigne_(sh, no) {
       categorie: v[COL_DEP.CATEGORIE - 1],
       total: v[COL_DEP.TOTAL - 1],
     },
+  };
+}
+
+/** Fiche d'une dépense pour l'écran de vérification de l'app. */
+function factureDeLigne_(v, no) {
+  const n = function (x) { return x === '' ? '' : Number(x); };
+  return {
+    ligne: no,
+    fichierId: v[COL_DEP.FICHIER_ID - 1] || '',
+    date: formaterDate_(v[COL_DEP.DATE - 1]),
+    fournisseur: String(v[COL_DEP.FOURNISSEUR - 1] || ''),
+    categorie: String(v[COL_DEP.CATEGORIE - 1] || ''),
+    sousTotal: n(v[COL_DEP.SOUS_TOTAL - 1]),
+    tps: n(v[COL_DEP.TPS - 1]),
+    tvq: n(v[COL_DEP.TVQ - 1]),
+    total: n(v[COL_DEP.TOTAL - 1]),
+    usage: v[COL_DEP.USAGE - 1] === '' ? 1 : Number(v[COL_DEP.USAGE - 1]),
+    remarques: String(v[COL_DEP.REMARQUES - 1] || ''),
   };
 }
 

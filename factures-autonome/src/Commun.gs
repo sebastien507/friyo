@@ -51,6 +51,8 @@ function lireParams_() {
     delaiMois: num_(valeurs.DELAI_ECHEANCE_MOIS, 1),
     categorieDefaut: String(valeurs.CATEGORIE_DEFAUT || 'Autres dépenses'),
     categorieVehicule: String(valeurs.CATEGORIE_VEHICULE || '').trim(),
+    confirmerChaque: String(valeurs.CONFIRMER_CHAQUE_FACTURE === undefined ? 'OUI' : valeurs.CONFIRMER_CHAQUE_FACTURE).trim().toUpperCase() !== 'NON',
+    dossierClassement: String(valeurs.DOSSIER_CLASSEMENT || DOSSIERS.TRAITEES).trim(),
     modele: String(valeurs.MODELE_CLAUDE || 'claude-opus-5-5').trim(),
     effort: String(valeurs.EFFORT_CLAUDE || 'low').trim().toLowerCase(),
     categories: categories,
@@ -83,8 +85,19 @@ function dossierATraiter_() {
   return dossierParPropriete_(PROP.DOSSIER_A_TRAITER, DOSSIERS.A_TRAITER);
 }
 
+/** Dossier de classement : paramètre DOSSIER_CLASSEMENT (nom, lien ou ID), sinon « Factures traitées ». */
 function dossierTraitees_() {
-  return dossierParPropriete_(PROP.DOSSIER_TRAITEES, DOSSIERS.TRAITEES);
+  let reglage = DOSSIERS.TRAITEES;
+  try { reglage = lireParams_().dossierClassement || DOSSIERS.TRAITEES; } catch (e) { /* classeur pas encore installé */ }
+  const id = idDossierDrive_(reglage);
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) {
+      throw new Error('Dossier de classement inaccessible (paramètre DOSSIER_CLASSEMENT) : ' + reglage);
+    }
+  }
+  if (reglage === DOSSIERS.TRAITEES) return dossierParPropriete_(PROP.DOSSIER_TRAITEES, DOSSIERS.TRAITEES);
+  const it = DriveApp.getRootFolder().getFoldersByName(reglage);
+  return it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(reglage);
 }
 
 /** « Factures traitées/AAAA-MM » (créé au besoin). */

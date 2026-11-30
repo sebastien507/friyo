@@ -47,6 +47,8 @@ L'app reprend la présentation de CapScope : barre latérale sur ordinateur (Ent
 - **Sans l'app** : déposez le fichier dans le dossier Drive *Factures à traiter* ; il est traité au prochain passage (≤ 5 min). Les photos HEIC sont converties par Drive.
 - **À vérifier** : chaque facture douteuse affiche l'aperçu, la raison et des champs corrigeables. Boutons *Taxes depuis sous-total* / *Taxes incluses dans total*, puis *✓ Valider*.
 - **Dashboard** : revenus, dépenses, déductible et bénéfice de l'année (flèches ← →), graphique entrées vs sorties par mois, TPS + TVQ à remettre par trimestre avec échéances, dépenses par catégorie avec la part déductible, et résumé T2125 / TP-80-V à copier.
+- **Confirmation** : après chaque photo, une fiche « À confirmer » s'affiche sous le bouton : l'IA propose la catégorie et les montants, vous corrigez au besoin et validez. Paramètre `CONFIRMER_CHAQUE_FACTURE` (OUI par défaut ; NON = seules les factures douteuses restent à vérifier).
+- **Classement** : les factures lues sont renommées et rangées dans le dossier du paramètre `DOSSIER_CLASSEMENT` (nom, lien ou ID d'un dossier Drive ; « Factures traitées » par défaut), dans des sous-dossiers AAAA-MM.
 - **Kilométrage** : ajoutez un trajet en quelques secondes. Une destination déjà utilisée reprend sa distance, son motif et l'aller-retour. Notez l'odomètre au début et à la fin de l'année (ou la lecture actuelle) pour obtenir le % d'usage affaires du véhicule.
 - **Revenu** : formulaire simple (TPS/TVQ calculées). Ou directement dans l'onglet Revenus, ou via un Google Form (*Factures › Créer le formulaire de revenus*).
 

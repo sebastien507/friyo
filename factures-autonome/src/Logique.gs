@@ -125,6 +125,25 @@ function categorieParNom_(p, nom) {
   return null;
 }
 
+/**
+ * Si chaque facture doit être confirmée, une facture sans problème passe quand même « À vérifier ».
+ * @return {{statut:string, raisons:string[], infos:string[]}}
+ */
+function appliquerConfirmation_(ev, p) {
+  if (ev.statut === STATUT.OK && p.confirmerChaque) {
+    return { statut: STATUT.VERIFIER, raisons: ['À confirmer (catégorie proposée par l\'IA)'], infos: ev.infos };
+  }
+  return ev;
+}
+
+/** Extrait l'ID d'un dossier Drive d'un lien ou d'un ID brut, sinon null (c'est un nom). */
+function idDossierDrive_(valeur) {
+  const s = String(valeur || '').trim();
+  const m = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{25,}$/.test(s) ? s : null;
+}
+
 /** Écart total vs sous-total + taxes, pour une correction manuelle. */
 function ecartMontants_(sousTotal, tps, tvq, total) {
   return arrondir2_((sousTotal || 0) + (tps || 0) + (tvq || 0) - (total || 0));

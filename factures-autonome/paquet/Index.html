@@ -24,7 +24,8 @@
         <button class="nav-item" data-vue="km" type="button"><span class="ico">🚗</span>Kilométrage</button>
         <div class="nav-sep"></div>
         <a class="nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
-        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📁</span>Dossier Drive</a>
+        <a class="nav-item" data-lien="classement" href="#" target="_blank" rel="noopener"><span class="ico">🗂️</span>Factures classées</a>
+        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📥</span>Factures à traiter</a>
       </nav>
       <div class="lateral-pied">TPS/TVQ · Québec</div>
     </aside>
@@ -80,7 +81,14 @@
                   Vous pouvez aussi déposer les fichiers dans le dossier Drive
                   <a data-lien="dossier" href="#" target="_blank" rel="noopener">« Factures à traiter »</a> : ils sont lus aux 5 minutes.
                   <span id="enAttente"></span>
+                  Les factures lues sont rangées dans <a data-lien="classement" href="#" target="_blank" rel="noopener">votre dossier de classement</a>.
                 </p>
+              </div>
+
+              <div id="zoneConfirmer" hidden>
+                <h2 style="margin:20px 0 10px">À confirmer</h2>
+                <p class="faible" style="font-size:12px;margin:-6px 0 10px">Vérifiez la catégorie et les montants proposés, puis validez.</p>
+                <div id="listeConfirmer"></div>
               </div>
             </div>
 

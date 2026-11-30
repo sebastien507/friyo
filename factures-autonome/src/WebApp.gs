@@ -57,6 +57,7 @@ function apiEtat() {
     cleConfiguree: !!props_().getProperty(PROP.CLE_API),
     urlClasseur: ss_().getUrl(),
     urlDossier: dossierATraiter_().getUrl(),
+    urlClassement: (function () { try { return dossierTraitees_().getUrl(); } catch (e) { return ''; } })(),
   };
 }
 
@@ -114,19 +115,7 @@ function apiAVerifier() {
   const liste = [];
   valeurs.forEach(function (v, i) {
     if (v[COL_DEP.STATUT - 1] !== STATUT.VERIFIER) return;
-    liste.push({
-      ligne: i + 2,
-      fichierId: v[COL_DEP.FICHIER_ID - 1] || '',
-      date: formaterDate_(v[COL_DEP.DATE - 1]),
-      fournisseur: String(v[COL_DEP.FOURNISSEUR - 1] || ''),
-      categorie: String(v[COL_DEP.CATEGORIE - 1] || ''),
-      sousTotal: v[COL_DEP.SOUS_TOTAL - 1] === '' ? '' : Number(v[COL_DEP.SOUS_TOTAL - 1]),
-      tps: v[COL_DEP.TPS - 1] === '' ? '' : Number(v[COL_DEP.TPS - 1]),
-      tvq: v[COL_DEP.TVQ - 1] === '' ? '' : Number(v[COL_DEP.TVQ - 1]),
-      total: v[COL_DEP.TOTAL - 1] === '' ? '' : Number(v[COL_DEP.TOTAL - 1]),
-      usage: v[COL_DEP.USAGE - 1] === '' ? 1 : Number(v[COL_DEP.USAGE - 1]),
-      remarques: String(v[COL_DEP.REMARQUES - 1] || ''),
-    });
+    liste.push(factureDeLigne_(v, i + 2));
   });
   return liste.reverse().slice(0, 100);
 }

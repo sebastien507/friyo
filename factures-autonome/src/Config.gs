@@ -72,6 +72,8 @@ const PARAMS_DEFAUT = [
   ['SEUIL_CONFIANCE', 0.75, 'Sous ce niveau de confiance de lecture, la facture passe « À vérifier »', '0%'],
   ['DELAI_ECHEANCE_MOIS', 1, 'Mois après la fin du trimestre pour remettre la TPS/TVQ', '0'],
   ['CATEGORIE_DEFAUT', 'Autres dépenses', 'Catégorie utilisée si la catégorie proposée est inconnue', '@'],
+  ['CONFIRMER_CHAQUE_FACTURE', 'OUI', 'OUI : chaque nouvelle facture reste « À vérifier » jusqu\'à ce que vous la validiez. NON : seules les factures douteuses', '@'],
+  ['DOSSIER_CLASSEMENT', 'Factures traitées', 'Dossier Drive où ranger les factures lues (nom, lien ou ID du dossier), avec sous-dossiers AAAA-MM', '@'],
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],

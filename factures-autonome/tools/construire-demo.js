@@ -109,7 +109,7 @@ ${lire('Logique.gs')}
         trimestrePrecedent: 'T' + t.qp + ' ' + t.ap, montantPrecedent: t.prec, echeancePrecedente: t.echPrec,
         precedentAPayer: t.echPrec >= iso(auj), aVerifier: DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length, enAttente: 0,
         categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
-        tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#',
+        tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#', urlClassement: '#',
         categorieVehicule: P.categorieVehicule, pctVehicule: kmAnnee(annee).pct,
       };
     },
@@ -127,9 +127,13 @@ ${lire('Logique.gs')}
     apiTraiter() {
       const l = LECTURES[compteur % LECTURES.length];
       const d = dep(auj.getMonth() + 1, auj.getDate(), l.fournisseur, l.categorie, l.st,
-        l.verifier ? { statut: STATUT.VERIFIER, remarques: l.verifier, ajoute: new Date() } : { ajoute: new Date() });
+        { statut: STATUT.VERIFIER, remarques: l.verifier || 'À confirmer (catégorie proposée par l\\'IA)', ajoute: new Date() });
       DEPENSES.push(d);
-      return { statut: d.statut, depense: { fournisseur: d.fournisseur, total: d.total, date: iso(d.date), categorie: d.categorie } };
+      return {
+        statut: d.statut, depense: { fournisseur: d.fournisseur, total: d.total, date: iso(d.date), categorie: d.categorie },
+        facture: { ligne: d.id, fichierId: '', date: iso(d.date), fournisseur: d.fournisseur, categorie: d.categorie,
+          sousTotal: d.sousTotal, tps: d.tps, tvq: d.tvq, total: d.total, usage: d.usage, remarques: d.remarques },
+      };
     },
     apiAVerifier() {
       return DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).reverse().map((d) => ({

@@ -105,6 +105,7 @@
     $('#rCle').hidden = ETAT.cleConfiguree;
     majBadge(ETAT.aVerifier);
     $$('[data-lien=dossier]').forEach((a) => { a.href = ETAT.urlDossier; });
+    $$('[data-lien=classement]').forEach((a) => { a.href = ETAT.urlClassement || ETAT.urlDossier; });
     $$('[data-lien=classeur]').forEach((a) => { a.href = ETAT.urlClasseur; });
     $('#enAttente').textContent = ETAT.enAttente ? ETAT.enAttente + ' fichier(s) en attente.' : '';
   }
@@ -223,7 +224,13 @@
           const d = r.depense || {};
           const resume = [d.fournisseur, d.total !== '' ? fmt(d.total) : ''].filter(Boolean).join(' · ');
           if (r.statut === 'OK') majEtat(item, 'OK', 'ok', resume);
-          else majEtat(item, 'À vérifier', 'att', resume || item.fichier.name);
+          else majEtat(item, 'À confirmer', 'att', resume || item.fichier.name);
+          if (r.statut !== 'OK' && r.facture) {
+            const carte = carteFacture(r.facture);
+            $('#listeConfirmer').prepend(carte);
+            $('#zoneConfirmer').hidden = false;
+            carte.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         }
       } catch (e) {
         majEtat(item, 'Erreur', 'err', (item.fichier.name || 'Photo') + ' · ' + e.message);
@@ -567,7 +574,8 @@
         majBadge(r.restantes);
         carte.remove();
         toast('Facture validée');
-        if (!$('#listeVerifier').children.length) chargerAVerifier();
+        $('#zoneConfirmer').hidden = !$('#listeConfirmer').children.length;
+        if (vueActive === 'verifier' && !$('#listeVerifier').children.length) chargerAVerifier();
         chargerEtat();
         chargerRecentes();
       } catch (e) {

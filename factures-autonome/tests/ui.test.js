@@ -42,9 +42,11 @@ const API = {
   apiDashboard: (annee) => Object.assign(agregerAnnee_(DEPENSES, REVENUS, P, annee),
     { aVerifier: AV.length, echeances: ['2026-04-30', '2026-07-31', '2026-10-31', '2027-01-31'] }),
   apiTeleverser: (f) => ({ id: 'id-' + f.nom, nom: f.nom }),
-  apiTraiter: () => ({ statut: 'OK', depense: { fournisseur: 'Bureau en Gros', total: 45.2 } }),
+  apiTraiter: () => ({ statut: 'À vérifier', depense: { fournisseur: 'Bureau en Gros', total: 45.2 },
+    facture: { ligne: 9, fichierId: 'f9', date: '2026-11-28', fournisseur: 'Bureau en Gros', categorie: 'Fournitures et frais de bureau',
+      sousTotal: 39.31, tps: 1.97, tvq: 3.92, total: 45.2, usage: 1, remarques: 'À confirmer (catégorie proposée par l’IA)' } }),
   apiAVerifier: () => AV.slice(),
-  apiValider: (d) => { window.__valide = d; AV.length = 0; return { restantes: 0 }; },
+  apiValider: (d) => { window.__valide = d; const i = AV.findIndex((x) => x.ligne === d.ligne); if (i !== -1) AV.splice(i, 1); return { restantes: AV.length }; },
   apiAjouterRevenu: (d) => { window.__revenu = d; return { ok: true }; },
   apiKilometrage: (a) => KM(a),
   apiAjouterTrajet: (d) => { window.__trajet = d; TRAJETS.unshift({ date: d.date, destination: d.destination, motif: d.motif, km: kmComptes_(versNombre_(d.km), d.allerRetour), allerRetour: d.allerRetour }); return KM(2026); },
@@ -87,8 +89,18 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
 
   // Envoi d'un PDF
   await page.setInputFiles('#inputFichiers', { name: 'facture.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
-  await page.waitForSelector('#fileAttente .puce.ok');
+  await page.waitForSelector('#listeConfirmer article');
   assert.ok((await page.textContent('#fileAttente')).includes('Bureau en Gros'));
+  // Confirmation immédiate : on change la catégorie proposée puis on valide.
+  await page.selectOption('#listeConfirmer select[name=categorie]', 'Abonnements et logiciels');
+  if (captures) await page.screenshot({ path: path.join(captures, 'mobile-confirmer.png') });
+  await page.click('#listeConfirmer >> text=✓ Valider');
+  await page.waitForFunction(() => window.__valide);
+  const conf = await page.evaluate(() => window.__valide);
+  assert.strictEqual(conf.categorie, 'Abonnements et logiciels');
+  assert.strictEqual(conf.fichierId, 'f9');
+  await page.waitForFunction(() => document.querySelector('#zoneConfirmer').hidden);
+  await page.evaluate(() => { window.__valide = null; });
 
   // Dashboard
   await page.click('.onglet[data-vue=dashboard]');
