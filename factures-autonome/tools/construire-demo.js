@@ -1,0 +1,173 @@
+// Génère une démo autonome de l'app (interface réelle + faux serveur en mémoire).
+// Usage : node tools/construire-demo.js [fichier-sortie]   (défaut : demo/index.html)
+// La démo n'appelle ni Google ni Claude : les « lectures » de factures sont simulées.
+const fs = require('fs');
+const path = require('path');
+
+const src = path.join(__dirname, '..', 'src');
+const lire = (f) => fs.readFileSync(path.join(src, f), 'utf8');
+const sortie = process.argv[2] || path.join(__dirname, '..', 'demo', 'index.html');
+
+const serveurDemo = `
+${lire('Config.gs')}
+${lire('Logique.gs')}
+(function () {
+  const P = {
+    tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, delaiMois: 1,
+    categories: CATEGORIES_DEFAUT.map((c) => ({ nom: c[0], pctDeductible: c[1], pctCti: c[2], usageDefaut: c[3], t2125: c[4] })),
+  };
+  const auj = new Date();
+  const annee = auj.getFullYear();
+  const iso = (d) => aaaaMmJj_(d);
+  const jour = (m, j) => new Date(annee, m - 1, j);
+  const taxes = (st) => ({ tps: arrondir2_(st * 0.05), tvq: arrondir2_(st * 0.09975) });
+  let compteur = 0;
+  const dep = (m, j, fournisseur, categorie, st, extra) => {
+    const t = taxes(st);
+    const cat = categorieParNom_(P, categorie);
+    return Object.assign({ id: ++compteur, date: jour(m, j), fournisseur, categorie, sousTotal: st, tps: t.tps, tvq: t.tvq,
+      total: arrondir2_(st + t.tps + t.tvq), usage: cat ? cat.usageDefaut : 1, statut: 'OK', remarques: '', ajoute: jour(m, j) }, extra || {});
+  };
+  const DEPENSES = [
+    dep(1, 8, 'Adobe', 'Abonnements et logiciels', 34.49),
+    dep(1, 22, 'Bureau en Gros', 'Fournitures et frais de bureau', 87.4),
+    dep(2, 5, 'Vidéotron', 'Télécommunications', 95),
+    dep(2, 19, 'Ordre des ingénieurs', 'Taxes, permis et cotisations', 410),
+    dep(3, 12, 'Restaurant Le Petit Bistro', 'Repas et représentation', 68.2),
+    dep(3, 28, 'Esso', 'Véhicule', 74.1),
+    dep(4, 15, 'Apple', 'Équipement (amortissement)', 2199),
+    dep(5, 6, 'Vidéotron', 'Télécommunications', 95),
+    dep(5, 21, 'Air Canada', 'Frais de déplacement', 486),
+    dep(6, 10, 'Hydro-Québec', 'Bureau à domicile', 142.3, { tps: 7.12, tvq: 14.19, total: 163.61 }),
+    dep(7, 3, 'Google Workspace', 'Abonnements et logiciels', 21),
+    dep(8, 14, 'Cabinet Comptable Tremblay', 'Honoraires professionnels', 650),
+    dep(9, 9, 'Shell', 'Véhicule', 81.6),
+    dep(9, 25, 'Postes Canada', 'Livraison et frais postaux', 23.5),
+    dep(10, 7, 'Vidéotron', 'Télécommunications', 95),
+    dep(10, 30, 'Café Olimpico', 'Repas et représentation', 24.6),
+    dep(11, 4, 'Esso', 'Véhicule', 77.3),
+    dep(11, 18, 'Bureau en Gros', 'Fournitures et frais de bureau', 46.95),
+    dep(11, 26, 'Brasserie Le Coin', 'Repas et représentation', 92.5,
+      { tps: 4.63, tvq: 9.23, total: 121.36, statut: 'À vérifier', ajoute: new Date(auj.getTime() - 86400000),
+        remarques: 'Total ≠ sous-total + taxes (écart -15.00 $) • Lecture : pourboire de 15 $ écrit à la main' }),
+    dep(11, 27, 'Uber', 'Frais de déplacement', 31.4,
+      { statut: 'À vérifier', ajoute: auj, remarques: 'Lecture incertaine (confiance 62 %) • Date illisible, déduite du courriel' }),
+  ].filter((d) => d.date <= auj);
+  const REVENUS = [
+    [1, 31, 'Lumen Design inc.', 4800], [2, 28, 'Lumen Design inc.', 5200], [3, 31, 'Groupe Axis', 3150],
+    [4, 30, 'Lumen Design inc.', 4950], [5, 30, 'Taktik Manufacturing', 6200], [6, 30, 'Groupe Axis', 2800],
+    [7, 31, 'Taktik Manufacturing', 5400], [8, 29, 'Lumen Design inc.', 3900], [9, 30, 'Taktik Manufacturing', 6800],
+    [10, 31, 'Groupe Axis', 4100], [11, 15, 'Client Boston LLC', 3000, 'Aucune'], [11, 28, 'Taktik Manufacturing', 5750],
+  ].map((r) => ({ date: jour(r[0], r[1]), client: r[2], montant: r[3], taxes: r[4] || 'TPS+TVQ' })).filter((r) => r.date <= auj);
+
+  const LECTURES = [
+    { fournisseur: 'Bureau en Gros', categorie: 'Fournitures et frais de bureau', st: 39.99 },
+    { fournisseur: 'Tim Hortons', categorie: 'Repas et représentation', st: 18.4, verifier: 'Lecture incertaine (confiance 58 %)' },
+    { fournisseur: 'Canva Pty Ltd', categorie: 'Abonnements et logiciels', st: 16.99 },
+    { fournisseur: 'Stationnement Indigo', categorie: 'Frais de déplacement', st: 14.78 },
+  ];
+
+  const trimestreCourant = () => {
+    const q = trimestreDe_(auj);
+    const ag = agregerAnnee_(DEPENSES, REVENUS, P, annee);
+    const prec = q === 1 ? agregerAnnee_(DEPENSES, REVENUS, P, annee - 1).trimestres[3] : ag.trimestres[q - 2];
+    const echeance = (a, t) => iso(new Date(a, t * 3 + 1, 0));
+    const ap = q === 1 ? annee - 1 : annee, qp = q === 1 ? 4 : q - 1;
+    return { q, net: ag.trimestres[q - 1].net, ech: echeance(annee, q), prec: prec.net, ap, qp, echPrec: echeance(ap, qp) };
+  };
+
+  const API = {
+    apiEtat() {
+      const t = trimestreCourant();
+      return {
+        trimestre: 'T' + t.q + ' ' + annee, aMettreDeCote: t.net, echeance: t.ech,
+        trimestrePrecedent: 'T' + t.qp + ' ' + t.ap, montantPrecedent: t.prec, echeancePrecedente: t.echPrec,
+        precedentAPayer: t.echPrec >= iso(auj), aVerifier: DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length, enAttente: 0,
+        categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
+        tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#',
+      };
+    },
+    apiRecentes() {
+      return DEPENSES.slice().sort((a, b) => b.ajoute - a.ajoute || b.id - a.id).slice(0, 6)
+        .map((d) => ({ date: iso(d.date), fournisseur: d.fournisseur, categorie: d.categorie, total: d.total, statut: d.statut }));
+    },
+    apiDashboard(a) {
+      const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a));
+      res.aVerifier = DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length;
+      res.echeances = [1, 2, 3, 4].map((q) => iso(new Date(Number(a), q * 3 + 1, 0)));
+      return res;
+    },
+    apiTeleverser(f) { return { id: 'demo-' + (++compteur), nom: f.nom }; },
+    apiTraiter() {
+      const l = LECTURES[compteur % LECTURES.length];
+      const d = dep(auj.getMonth() + 1, auj.getDate(), l.fournisseur, l.categorie, l.st,
+        l.verifier ? { statut: STATUT.VERIFIER, remarques: l.verifier, ajoute: new Date() } : { ajoute: new Date() });
+      DEPENSES.push(d);
+      return { statut: d.statut, depense: { fournisseur: d.fournisseur, total: d.total, date: iso(d.date), categorie: d.categorie } };
+    },
+    apiAVerifier() {
+      return DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).reverse().map((d) => ({
+        ligne: d.id, fichierId: '', date: iso(d.date), fournisseur: d.fournisseur, categorie: d.categorie,
+        sousTotal: d.sousTotal, tps: d.tps, tvq: d.tvq, total: d.total, usage: d.usage, remarques: d.remarques,
+      }));
+    },
+    apiValider(v) {
+      const d = DEPENSES.find((x) => x.id === Number(v.ligne));
+      if (!d) throw new Error('Dépense introuvable');
+      const date = parseDateIso_(v.date);
+      if (!date) throw new Error('Date invalide (AAAA-MM-JJ)');
+      Object.assign(d, { date, fournisseur: v.fournisseur, categorie: v.categorie, sousTotal: v.sousTotal, tps: v.tps, tvq: v.tvq,
+        total: v.total, usage: v.usage, statut: STATUT.OK, remarques: 'Vérifié' });
+      return { restantes: DEPENSES.filter((x) => x.statut === STATUT.VERIFIER).length };
+    },
+    apiAjouterRevenu(v) {
+      const date = parseDateIso_(v.date);
+      const montant = versNombre_(v.montant);
+      if (!date) throw new Error('Date invalide');
+      if (!(montant > 0)) throw new Error('Montant invalide');
+      if (!String(v.client || '').trim()) throw new Error('Client manquant');
+      REVENUS.push({ date, client: v.client, montant, taxes: v.taxes });
+      return { ok: true };
+    },
+  };
+  const DELAIS = { apiTraiter: 1600, apiTeleverser: 500 };
+  window.google = { script: { get run() {
+    const ctx = { ok: () => {}, ko: () => {} };
+    const p = new Proxy({}, { get(_, k) {
+      if (k === 'withSuccessHandler') return (f) => { ctx.ok = f; return p; };
+      if (k === 'withFailureHandler') return (f) => { ctx.ko = f; return p; };
+      return (...a) => setTimeout(() => {
+        let r;
+        try { r = JSON.parse(JSON.stringify(API[k](...a))); } catch (e) { ctx.ko(e); return; }
+        ctx.ok(r);
+      }, DELAIS[k] || 150);
+    } });
+    return p;
+  } } };
+})();
+`;
+
+const bandeauDemo = `<div class="demo-note">Démo · données fictives. Les envois de fichiers sont simulés : rien ne quitte votre navigateur.</div>`;
+const styleDemo = `<style>
+  .demo-note { margin: 0 0 16px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-on-soft); font-size: 12px; font-weight: 600; }
+  .page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  @media (min-width: 900px) { .page { padding-left: 32px; padding-right: 32px; } }
+</style>`;
+
+let page = lire('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, nom) => lire(nom + '.html'));
+// La page publiée reçoit son propre squelette : on garde seulement le contenu.
+const tete = (page.match(/<head>([\s\S]*?)<\/head>/) || [])[1] || '';
+const corps = (page.match(/<body>([\s\S]*?)<\/body>/) || [])[1] || '';
+const sansBase = tete.replace(/<base[^>]*>\s*/, '').replace(/<meta charset[^>]*>\s*/, '');
+const contenu = [
+  '<title>Démo Factures</title>',
+  '<meta name="claude:viewport-fit-sides" content="cover">',
+  sansBase.trim(),
+  styleDemo,
+  '<script>', serveurDemo, '</script>',
+  corps.replace('<main class="page">', () => '<main class="page">\n        ' + bandeauDemo).trim(),
+].join('\n');
+
+fs.mkdirSync(path.dirname(sortie), { recursive: true });
+fs.writeFileSync(sortie, contenu);
+console.log('Démo écrite : ' + sortie + ' (' + Math.round(contenu.length / 1024) + ' Ko)');

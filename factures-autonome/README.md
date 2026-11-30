@@ -91,4 +91,5 @@ Google Apps Script, Sheets, Drive et Forms : gratuits avec un compte Google (quo
 ```bash
 node tests/logique.test.js   # règles de validation et calculs fiscaux
 node tests/ui.test.js        # interface (Playwright) avec un faux google.script.run
+node tools/construire-demo.js # démo autonome (données fictives) dans demo/index.html
 ```

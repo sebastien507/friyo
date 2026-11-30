@@ -327,7 +327,7 @@
       return h('div', { class: 'ligne-liste' },
         h('div', { class: 'haut' }, h('span', { class: 'nom' }, h('span', { class: 'point', style: { background: couleur } }), c.nom), h('span', { class: 'montant' }, fmt(c.total))),
         h('div', { class: 'barre' }, h('i', { style: { width: pct + '%', background: couleur } })),
-        h('small', {}, pct + ' % déductible · ' + fmt(c.deductible) + (c.t2125 ? ' · ligne ' + c.t2125 : '')));
+        h('small', {}, 'Déductible ' + fmt(c.deductible) + (c.t2125 ? ' · ligne ' + c.t2125 : '') + ' · taxes récupérées exclues'));
     });
   }
 
