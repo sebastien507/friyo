@@ -25,11 +25,15 @@ const DEPENSES = [
   { date: D(11, 3), categorie: 'Véhicule', sousTotal: 520, tps: 26, tvq: 51.87, total: 597.87, usage: 0.5 },
 ];
 const REVENUS = [D(1, 30), D(3, 15), D(4, 30), D(6, 30), D(8, 31), D(10, 15), D(11, 15)].map((d, i) => ({ date: d, montant: 2500 + i * 400, taxes: 'TPS+TVQ' }));
+const TRAJETS = [{ date: '2026-11-20', destination: 'Taktik Manufacturing, Laval', motif: 'Suivi', km: 76, allerRetour: true }];
+const KM = (a) => ({ annee: Number(a), kmAffaires: 2140, odoDebut: 48210, odoFin: 55100, kmTotaux: 6890, pct: 0.3106, nbTrajets: TRAJETS.length,
+  mois: Array(12).fill(0), trajets: TRAJETS.slice(), destinations: [{ destination: 'Taktik Manufacturing, Laval', motif: 'Suivi de production', km: 38, allerRetour: true }] });
 const API = {
   apiEtat: () => ({ trimestre: 'T4 2026', aMettreDeCote: 1234.5, echeance: '2027-01-31', trimestrePrecedent: 'T3 2026',
     montantPrecedent: 980.12, echeancePrecedente: '2026-10-31', precedentAPayer: false, aVerifier: AV.length, enAttente: 0,
     categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
-    tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, cleConfiguree: true, urlClasseur: '#', urlDossier: '#' }),
+    tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, cleConfiguree: true, urlClasseur: '#', urlDossier: '#',
+    categorieVehicule: 'Véhicule', pctVehicule: 0.3106 }),
   apiRecentes: () => [
     { date: '2026-11-27', fournisseur: 'Bureau en Gros', categorie: 'Fournitures et frais de bureau', total: 45.2, statut: 'OK' },
     { date: '2026-11-26', fournisseur: 'Resto Le Coin', categorie: 'Repas et représentation', total: 52.5, statut: 'À vérifier' },
@@ -42,6 +46,9 @@ const API = {
   apiAVerifier: () => AV.slice(),
   apiValider: (d) => { window.__valide = d; AV.length = 0; return { restantes: 0 }; },
   apiAjouterRevenu: (d) => { window.__revenu = d; return { ok: true }; },
+  apiKilometrage: (a) => KM(a),
+  apiAjouterTrajet: (d) => { window.__trajet = d; TRAJETS.unshift({ date: d.date, destination: d.destination, motif: d.motif, km: kmComptes_(versNombre_(d.km), d.allerRetour), allerRetour: d.allerRetour }); return KM(2026); },
+  apiOdometre: (d) => { window.__odo = d; return KM(2026); },
 };
 window.google = { script: { get run() {
   const ctx = { ok: () => {}, ko: () => {} };
@@ -106,6 +113,25 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   assert.strictEqual(v.usage, 0.6);
   assert.strictEqual(v.fichierId, 'abc');
   await page.waitForSelector('text=Rien à vérifier');
+
+  // Kilométrage : destination connue => distance reprise, aller-retour compté double
+  await page.click('.onglet[data-vue=km]');
+  await page.waitForSelector('#listeTrajets .recente');
+  assert.ok((await page.textContent('#kmBandeauTitre')).includes('31 %'));
+  await page.fill('#kmDestination', 'Taktik Manufacturing, Laval');
+  await page.dispatchEvent('#kmDestination', 'change');
+  assert.strictEqual(await page.inputValue('#kmKm'), '38');
+  assert.ok(sansEspaces(await page.textContent('#apercuTrajet')).includes('76km'));
+  if (captures) await page.screenshot({ path: path.join(captures, 'mobile-km.png') });
+  await page.click('text=Enregistrer le trajet');
+  await page.waitForFunction(() => window.__trajet);
+  const tr = await page.evaluate(() => window.__trajet);
+  assert.strictEqual(tr.allerRetour, true);
+  assert.strictEqual(tr.motif, 'Suivi de production');
+  await page.fill('#odoFin', '56000');
+  await page.click('text=Enregistrer l\'odomètre');
+  await page.waitForFunction(() => window.__odo);
+  assert.strictEqual((await page.evaluate(() => window.__odo)).fin, '56000');
 
   // Revenu
   await page.click('.onglet[data-vue=revenu]');

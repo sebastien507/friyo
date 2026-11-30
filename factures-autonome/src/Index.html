@@ -21,6 +21,7 @@
         <button class="nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
         <button class="nav-item" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier <b class="badge" data-badge hidden></b></button>
         <button class="nav-item" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
+        <button class="nav-item" data-vue="km" type="button"><span class="ico">🚗</span>Kilométrage</button>
         <div class="nav-sep"></div>
         <a class="nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
         <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📁</span>Dossier Drive</a>
@@ -152,6 +153,81 @@
             <button class="btn-principal" type="submit">Enregistrer le revenu</button>
           </form>
         </section>
+
+        <!-- KILOMÉTRAGE -->
+        <section id="vue-km" class="vue">
+          <div class="deux-zones">
+            <div>
+              <div class="titre-page">
+                <div>
+                  <h1>Kilométrage</h1>
+                  <div class="sous-titre">Registre des déplacements d'affaires <span id="kmAnnee"></span>, exigé par l'ARC et Revenu Québec.</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <button class="btn carre" type="button" id="kmPrec" aria-label="Année précédente">←</button>
+                  <button class="btn carre" type="button" id="kmSuiv" aria-label="Année suivante">→</button>
+                  <button class="btn petit" type="button" id="kmCourante">Aujourd'hui</button>
+                </div>
+              </div>
+
+              <form id="formTrajet" class="carte formulaire" autocomplete="off" style="max-width:none;margin-bottom:12px">
+                <h2>Nouveau trajet</h2>
+                <div class="champ">
+                  <span class="etiquette">Date</span>
+                  <div style="display:flex;gap:8px">
+                    <input id="kmDate" name="date" type="date" required>
+                    <button class="btn" type="button" id="kmAujourdhui">Aujourd'hui</button>
+                  </div>
+                </div>
+                <label class="champ"><span class="etiquette">Destination</span>
+                  <input id="kmDestination" name="destination" type="text" list="kmDestinations" required placeholder="Ex. Taktik, Laval">
+                </label>
+                <datalist id="kmDestinations"></datalist>
+                <label class="champ"><span class="etiquette">Motif <span class="opt">(client, projet)</span></span>
+                  <input id="kmMotif" name="motif" type="text" placeholder="Ex. Rencontre de suivi">
+                </label>
+                <div class="deux-col">
+                  <label class="champ"><span class="etiquette">Km (aller)</span>
+                    <input id="kmKm" name="km" type="text" inputmode="decimal" required placeholder="0">
+                  </label>
+                  <div class="champ">
+                    <span class="etiquette">Trajet</span>
+                    <div class="segment" id="segAllerRetour">
+                      <button type="button" class="actif" data-valeur="oui">Aller-retour</button>
+                      <button type="button" data-valeur="non">Aller simple</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="apercu" id="apercuTrajet"></p>
+                <button class="btn-principal" type="submit">Enregistrer le trajet</button>
+              </form>
+
+              <div id="kmBandeau" class="bandeau att" style="margin-bottom:12px">
+                <span class="rond">🚗</span><div><strong id="kmBandeauTitre">…</strong><small id="kmBandeauTexte"></small></div>
+              </div>
+              <div class="grille-tuiles" id="kmTuiles"></div>
+
+
+              <form id="formOdometre" class="carte formulaire" autocomplete="off" style="max-width:none">
+                <h2>Odomètre <span id="odoAnnee"></span></h2>
+                <div class="deux-col">
+                  <label class="champ"><span class="etiquette">Début d'année</span>
+                    <input id="odoDebut" name="debut" type="text" inputmode="numeric" placeholder="Ex. 48 210">
+                  </label>
+                  <label class="champ"><span class="etiquette">Fin d'année <span class="opt">(ou lecture actuelle)</span></span>
+                    <input id="odoFin" name="fin" type="text" inputmode="numeric" placeholder="Ex. 63 950">
+                  </label>
+                </div>
+                <button class="btn" type="submit" style="width:100%">Enregistrer l'odomètre</button>
+              </form>
+            </div>
+
+            <aside>
+              <div class="titre-page" style="margin-bottom:12px"><h2 style="margin:0">Trajets récents</h2></div>
+              <div id="listeTrajets"><p class="faible">Chargement…</p></div>
+            </aside>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -161,6 +237,7 @@
     <button class="onglet" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
     <button class="onglet" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier<b class="badge" data-badge hidden></b></button>
     <button class="onglet" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
+    <button class="onglet" data-vue="km" type="button"><span class="ico">🚗</span>Km</button>
   </nav>
 
   <div id="toast" class="toast" role="status" hidden></div>

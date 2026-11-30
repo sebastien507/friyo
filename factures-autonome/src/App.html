@@ -58,6 +58,10 @@
   }
 
   let ETAT = { categories: [], tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05 };
+  function aujourdhuiIso() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
   let vueActive = 'entree';
 
   // ---------- Navigation ----------
@@ -67,6 +71,7 @@
     $$('[data-vue]').forEach((o) => o.classList.toggle('active', o.dataset.vue === nom));
     if (nom === 'verifier') chargerAVerifier();
     if (nom === 'dashboard') chargerDashboard();
+    if (nom === 'km') chargerKm();
     window.scrollTo(0, 0);
   }
   $$('[data-vue]').forEach((o) => o.addEventListener('click', () => afficherVue(o.dataset.vue)));
@@ -76,6 +81,7 @@
     chargerRecentes();
     if (vueActive === 'verifier') chargerAVerifier();
     if (vueActive === 'dashboard') chargerDashboard();
+    if (vueActive === 'km') chargerKm();
   }
   $('#btnRafraichirMobile').addEventListener('click', rafraichir);
 
@@ -354,6 +360,120 @@
       } }, 'Copier le résumé'));
   }
 
+  // ---------- Kilométrage ----------
+  const pct = (x) => Math.round(x * 100) + ' %';
+  const km = (n) => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString('fr-CA') + ' km';
+  let anneeKm = new Date().getFullYear();
+  let allerRetour = true;
+  let destinationsConnues = [];
+  const formTrajet = $('#formTrajet');
+
+  $('#kmPrec').addEventListener('click', () => { anneeKm--; chargerKm(); });
+  $('#kmSuiv').addEventListener('click', () => { anneeKm++; chargerKm(); });
+  $('#kmCourante').addEventListener('click', () => { anneeKm = new Date().getFullYear(); chargerKm(); });
+
+  function choisirAllerRetour(oui) {
+    allerRetour = oui;
+    $$('#segAllerRetour button').forEach((b) => b.classList.toggle('actif', (b.dataset.valeur === 'oui') === oui));
+    apercuTrajet();
+  }
+  $$('#segAllerRetour button').forEach((b) => b.addEventListener('click', () => choisirAllerRetour(b.dataset.valeur === 'oui')));
+
+  function apercuTrajet() {
+    const n = nombre($('#kmKm').value);
+    $('#apercuTrajet').textContent = n ? 'Compté : ' + km(allerRetour ? n * 2 : n) + (allerRetour ? ' (aller-retour)' : '') : '';
+  }
+  $('#kmKm').addEventListener('input', apercuTrajet);
+
+  // Destination déjà connue : on reprend sa distance, son motif et son type de trajet.
+  $('#kmDestination').addEventListener('change', () => {
+    const v = $('#kmDestination').value.trim().toLowerCase();
+    const d = destinationsConnues.find((x) => x.destination.toLowerCase() === v);
+    if (!d) return;
+    $('#kmKm').value = String(d.km).replace('.', ',');
+    if (!$('#kmMotif').value) $('#kmMotif').value = d.motif;
+    choisirAllerRetour(d.allerRetour);
+  });
+  $('#kmAujourdhui').addEventListener('click', () => { $('#kmDate').value = aujourdhuiIso(); });
+
+  async function chargerKm() {
+    $('#kmAnnee').textContent = anneeKm;
+    $('#odoAnnee').textContent = anneeKm;
+    let k;
+    try { k = await serveur('apiKilometrage', anneeKm); } catch (e) { toast(e.message); return; }
+    if (k.annee !== anneeKm) return;
+    afficherKm(k);
+  }
+
+  function afficherKm(k) {
+    destinationsConnues = k.destinations;
+    $('#kmDestinations').replaceChildren(...k.destinations.map((d) => h('option', { value: d.destination }, km(d.km) + (d.allerRetour ? ' aller' : ''))));
+    if (document.activeElement !== $('#odoDebut')) $('#odoDebut').value = k.odoDebut === '' ? '' : String(k.odoDebut);
+    if (document.activeElement !== $('#odoFin')) $('#odoFin').value = k.odoFin === '' ? '' : String(k.odoFin);
+
+    const ok = typeof k.pct === 'number';
+    $('#kmBandeau').className = 'bandeau ' + (ok ? 'ok' : 'att');
+    $('#kmBandeauTitre').textContent = ok
+      ? pct(k.pct) + ' d\'usage affaires en ' + k.annee
+      : 'Usage affaires ' + k.annee + ' : odomètre à compléter';
+    $('#kmBandeauTexte').textContent = ok
+      ? 'Appliqué automatiquement aux dépenses « ' + (ETAT.categorieVehicule || 'Véhicule') + ' » de ' + k.annee + '.'
+      : 'Saisissez l\'odomètre de début et de fin (ou actuel) plus bas. En attendant, le % de chaque facture s\'applique.';
+
+    const tuile = (etiquette, valeur) => h('div', { class: 'tuile' }, h('div', { class: 'etiquette' }, etiquette), h('div', { class: 'valeur' }, valeur));
+    $('#kmTuiles').replaceChildren(
+      tuile('Km affaires', km(k.kmAffaires)),
+      tuile('Km totaux', k.kmTotaux === '' ? '—' : km(k.kmTotaux)),
+      tuile('Trajets', String(k.nbTrajets)),
+      tuile('Usage affaires', ok ? pct(k.pct) : '—'));
+
+    const liste = $('#listeTrajets');
+    if (!k.trajets.length) { liste.replaceChildren(h('p', { class: 'faible' }, 'Aucun trajet en ' + k.annee + '.')); return; }
+    liste.replaceChildren(...k.trajets.map((t) => h('div', { class: 'recente' },
+      h('div', { class: 'haut' },
+        h('span', { class: 'point', style: { background: 'var(--cat-amber)' } }),
+        h('span', { class: 'txt' }, t.destination),
+        h('span', { class: 'km' }, km(t.km))),
+      h('div', { class: 'bas' }, dateLongue(t.date) + (t.motif ? ' · ' + t.motif : '') + (t.allerRetour ? ' · aller-retour' : '')))));
+  }
+
+  formTrajet.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = formTrajet.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const k = await serveur('apiAjouterTrajet', {
+        date: $('#kmDate').value, destination: $('#kmDestination').value, motif: $('#kmMotif').value,
+        km: $('#kmKm').value, allerRetour,
+      });
+      toast('Trajet enregistré');
+      formTrajet.reset();
+      $('#kmDate').value = aujourdhuiIso();
+      choisirAllerRetour(true);
+      anneeKm = k.annee;
+      $('#kmAnnee').textContent = anneeKm;
+      $('#odoAnnee').textContent = anneeKm;
+      afficherKm(k);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#formOdometre').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const k = await serveur('apiOdometre', { annee: anneeKm, debut: $('#odoDebut').value, fin: $('#odoFin').value });
+      toast('Odomètre enregistré');
+      $('#odoDebut').blur(); $('#odoFin').blur();
+      afficherKm(k);
+      chargerEtat();
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+
   // ---------- À vérifier ----------
   async function chargerAVerifier() {
     const conteneur = $('#listeVerifier');
@@ -411,10 +531,19 @@
       ecart.textContent = ok ? '✓ Sous-total + taxes = total' : '✗ Écart de ' + fmt(e) + ' entre sous-total + taxes et total';
     };
     form.addEventListener('input', majEcart);
+    const noteKm = h('p', { class: 'note-km' });
+    form.insertBefore(noteKm, form.children[2]);
+    const majNoteKm = () => {
+      const vehicule = select.value === ETAT.categorieVehicule && typeof ETAT.pctVehicule === 'number';
+      noteKm.hidden = !vehicule;
+      if (vehicule) noteKm.textContent = '🚗 Le registre kilométrique (' + Math.round(ETAT.pctVehicule * 100) + ' % cette année) remplace ce % dans les calculs.';
+    };
     select.addEventListener('change', () => {
       const c = ETAT.categories.find((x) => x.nom === select.value);
       if (c) form.elements.usage.value = Math.round(c.usage * 100);
+      majNoteKm();
     });
+    majNoteKm();
 
     const set = (nom, n) => { form.elements[nom].value = versChamp(n); };
     const btnTaxes = h('button', { type: 'button', class: 'btn', onclick: () => {
@@ -468,10 +597,7 @@
 
   // ---------- Revenus ----------
   const formRevenu = $('#formRevenu');
-  const aujourdhui = () => {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  };
+  const aujourdhui = aujourdhuiIso;
   formRevenu.elements.date.value = aujourdhui();
   $('#revAujourdhui').addEventListener('click', () => { formRevenu.elements.date.value = aujourdhui(); });
 
@@ -510,6 +636,7 @@
     }
   });
 
+  $('#kmDate').value = aujourdhuiIso();
   chargerEtat().then(chargerRecentes);
 })();
 </script>

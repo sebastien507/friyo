@@ -11,6 +11,7 @@ const NOMS = {
   TAXES: 'Taxes par trimestre',
   PARAMS: 'Paramètres',
   DASH: 'Dashboard',
+  KM: 'Kilométrage',
 };
 
 const DOSSIERS = {
@@ -54,6 +55,14 @@ const NB_COL_SAISIE_REV = 6;
 const ENTETES_SAISIE_REV = ['Date', 'Client', 'Description', 'Montant avant taxes', 'Taxes facturées', 'N° facture'];
 const OPTIONS_TAXES_REVENU = ['TPS+TVQ', 'TPS seulement', 'Aucune'];
 
+// ---------- Onglet Kilométrage (registre des trajets d'affaires) ----------
+// A à E : saisies. G et H : calculées. J à O : odomètre par année (K, L saisis ; M à O calculés).
+const COL_KM = { DATE: 1, DESTINATION: 2, MOTIF: 3, KM: 4, ALLER_RETOUR: 5 };
+const NB_COL_SAISIE_KM = 5;
+const ENTETES_SAISIE_KM = ['Date', 'Destination', 'Motif (client, projet)', 'Km (aller)', 'Aller-retour'];
+const ENTETES_ODOMETRE = ['Année', 'Odomètre début', 'Odomètre fin (ou actuel)'];
+const PLAGE_KM_ANNEES = 'J2:O50';
+
 // ---------- Onglet Paramètres (valeurs initiales) ----------
 // [clé, valeur, description, format]
 const PARAMS_DEFAUT = [
@@ -63,11 +72,12 @@ const PARAMS_DEFAUT = [
   ['SEUIL_CONFIANCE', 0.75, 'Sous ce niveau de confiance de lecture, la facture passe « À vérifier »', '0%'],
   ['DELAI_ECHEANCE_MOIS', 1, 'Mois après la fin du trimestre pour remettre la TPS/TVQ', '0'],
   ['CATEGORIE_DEFAUT', 'Autres dépenses', 'Catégorie utilisée si la catégorie proposée est inconnue', '@'],
+  ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
 ];
 // Paramètres exposés comme plages nommées (utilisés dans les formules).
-const PARAMS_NOMMES = ['TAUX_TPS', 'TAUX_TVQ', 'TOLERANCE', 'DELAI_ECHEANCE_MOIS'];
+const PARAMS_NOMMES = ['TAUX_TPS', 'TAUX_TVQ', 'TOLERANCE', 'DELAI_ECHEANCE_MOIS', 'CATEGORIE_VEHICULE'];
 
 // Catégories : [nom, % déductible, % CTI/RTI admissible, % usage affaires par défaut,
 //               ligne T2125, poste TP-80-V, indice pour la lecture automatique]

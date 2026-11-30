@@ -12,11 +12,12 @@ function installer() {
   ss.setSpreadsheetTimeZone(Session.getScriptTimeZone());
 
   // Créer d'abord tous les onglets pour que les formules croisées se résolvent.
-  [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.TAXES, NOMS.PARAMS].forEach(function (nom) {
+  ORDRE_ONGLETS_().forEach(function (nom) {
     if (!ss.getSheetByName(nom)) ss.insertSheet(nom);
   });
 
   configurerParametres_(ss);
+  configurerKilometrage_(ss); // avant Dépenses : crée la plage nommée KM_ANNEES
   configurerDepenses_(ss);
   configurerRevenus_(ss);
   configurerTaxes_(ss);
@@ -33,6 +34,10 @@ function installer() {
     '3. Déposez vos factures dans le dossier Drive « ' + DOSSIERS.A_TRAITER + ' » ou via l\'app.\n\n' +
     'Classeur : ' + ss.getUrl();
   try { SpreadsheetApp.getUi().alert(msg); } catch (e) { console.log(msg); }
+}
+
+function ORDRE_ONGLETS_() {
+  return [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.KM, NOMS.TAXES, NOMS.PARAMS];
 }
 
 function obtenirOuCreerClasseur_() {
@@ -54,7 +59,7 @@ function installerDeclencheur_() {
 }
 
 function ordonnerOnglets_(ss) {
-  [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.TAXES, NOMS.PARAMS].forEach(function (nom, i) {
+  ORDRE_ONGLETS_().forEach(function (nom, i) {
     ss.setActiveSheet(ss.getSheetByName(nom));
     ss.moveActiveSheet(i + 1);
   });
@@ -62,7 +67,7 @@ function ordonnerOnglets_(ss) {
   ss.getSheets().forEach(function (sh) {
     const nom = sh.getName();
     const connu = Object.keys(NOMS).some(function (k) { return NOMS[k] === nom; });
-    if (!connu && sh.getLastRow() === 0 && ss.getSheets().length > 5) ss.deleteSheet(sh);
+    if (!connu && sh.getLastRow() === 0 && ss.getSheets().length > ORDRE_ONGLETS_().length) ss.deleteSheet(sh);
   });
   ss.setActiveSheet(ss.getSheetByName(NOMS.DASH));
 }
@@ -82,6 +87,15 @@ function configurerParametres_(ss) {
     sh.getRange(2, 1, PARAMS_DEFAUT.length, 3).setValues(PARAMS_DEFAUT.map(function (r) { return [r[0], r[1], r[2]]; }));
     PARAMS_DEFAUT.forEach(function (r, i) { sh.getRange(i + 2, 2).setNumberFormat(r[3]); });
   }
+  // Ajoute les paramètres apparus dans une version plus récente, sans toucher aux autres.
+  const presentes = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(function (r) { return r[0]; });
+  PARAMS_DEFAUT.forEach(function (r) {
+    if (presentes.indexOf(r[0]) !== -1) return;
+    let ligne = 2;
+    while (!sh.getRange(ligne, 1).isBlank()) ligne++;
+    sh.getRange(ligne, 1, 1, 3).setValues([[r[0], r[1], r[2]]]);
+    sh.getRange(ligne, 2).setNumberFormat(r[3]);
+  });
   if (sh.getRange('E2').isBlank()) {
     sh.getRange(1, 5, 1, ENTETES_CATEGORIES.length).setValues([ENTETES_CATEGORIES]);
     sh.getRange(2, 5, CATEGORIES_DEFAUT.length, ENTETES_CATEGORIES.length).setValues(CATEGORIES_DEFAUT);
@@ -123,7 +137,7 @@ function configurerDepenses_(ss) {
   sh.getRange(1, 1, 1, NB_COL_SAISIE_DEP).setValues([ENTETES_SAISIE_DEP]);
 
   // Colonnes calculées : la formule est dans l'en-tête et couvre toute la colonne.
-  const u = 'IF(H2:H="",1,H2:H)';
+  const u = 'Y2:Y';
   const calc = [
     ['O', '% déductible', 'IFERROR(VLOOKUP(C2:C,CATEGORIES,2,FALSE),1)'],
     ['P', '% CTI/RTI', 'IFERROR(VLOOKUP(C2:C,CATEGORIES,3,FALSE),1)'],
@@ -135,12 +149,15 @@ function configurerDepenses_(ss) {
     ['V', 'Mois', 'IFERROR(MONTH(A2:A),"")'],
     ['W', 'Ligne T2125', 'IFERROR(VLOOKUP(C2:C,CATEGORIES,5,FALSE),"")'],
     ['X', 'Poste TP-80-V', 'IFERROR(VLOOKUP(C2:C,CATEGORIES,6,FALSE),"")'],
+    // Véhicule : % du registre kilométrique de l'année s'il est connu, sinon la colonne H.
+    ['Y', '% usage appliqué', 'IFERROR(IF((C2:C=CATEGORIE_VEHICULE)*ISNUMBER(VLOOKUP(YEAR(A2:A),KM_ANNEES,6,FALSE)),' +
+      'VLOOKUP(YEAR(A2:A),KM_ANNEES,6,FALSE),NA()),IF(H2:H="",1,H2:H))'],
   ];
   calc.forEach(function (c) {
     sh.getRange(c[0] + '1').setFormula('={"' + c[1] + '";ARRAYFORMULA(IF(A2:A="",,' + c[2] + '))}');
   });
-  styliserEntete_(sh, 24);
-  sh.getRange('O1:X1').setBackground('#F1F3F4').setFontColor('#5F6368');
+  styliserEntete_(sh, 25);
+  sh.getRange('O1:Y1').setBackground('#F1F3F4').setFontColor('#5F6368');
 
   sh.getRange('A2:A').setNumberFormat(FORMAT_DATE);
   sh.getRange('D2:G').setNumberFormat(FORMAT_ARGENT);
@@ -148,6 +165,7 @@ function configurerDepenses_(ss) {
   sh.getRange('N2:N').setNumberFormat('yyyy-mm-dd hh:mm');
   sh.getRange('O2:P').setNumberFormat('0%');
   sh.getRange('Q2:S').setNumberFormat(FORMAT_ARGENT);
+  sh.getRange('Y2:Y').setNumberFormat('0%');
 
   sh.getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInRange(ss.getRange('\'' + NOMS.PARAMS + '\'!' + PLAGE_CAT_NOMS), true).setAllowInvalid(false).build());
@@ -169,7 +187,7 @@ function configurerDepenses_(ss) {
   sh.setColumnWidths(4, 4, 85); sh.setColumnWidth(8, 70); sh.setColumnWidth(9, 85);
   sh.setColumnWidth(10, 260); sh.setColumnWidth(11, 140); sh.setColumnWidth(12, 55);
   sh.setColumnWidth(13, 80); sh.setColumnWidth(14, 115);
-  sh.setColumnWidths(15, 10, 85);
+  sh.setColumnWidths(15, 11, 85);
   sh.hideColumns(COL_DEP.FICHIER_ID);
   sh.setFrozenColumns(2);
 }
@@ -202,6 +220,51 @@ function configurerRevenus_(ss) {
   sh.setColumnWidth(4, 100); sh.setColumnWidth(5, 110); sh.setColumnWidth(6, 80);
   sh.setColumnWidths(7, 3, 90); sh.setColumnWidths(10, 3, 70);
   sh.setFrozenColumns(2);
+}
+
+// ---------------------------------------------------------------- Kilométrage
+
+function configurerKilometrage_(ss) {
+  const sh = ss.getSheetByName(NOMS.KM);
+  sh.getRange(1, 1, 1, NB_COL_SAISIE_KM).setValues([ENTETES_SAISIE_KM]);
+  sh.getRange('G1').setFormula('={"Km comptés";ARRAYFORMULA(IF(A2:A="",,D2:D*IF(E2:E="Oui",2,1)))}');
+  sh.getRange('H1').setFormula('={"Année";ARRAYFORMULA(IF(A2:A="",,IFERROR(YEAR(A2:A),"")))}');
+
+  // Odomètre par année : début et fin saisis, le reste calculé.
+  sh.getRange('J1:L1').setValues([ENTETES_ODOMETRE]);
+  sh.getRange('M1').setFormula('={"Km totaux";ARRAYFORMULA(IF(J2:J="",,IF((K2:K<>"")*(L2:L>K2:K),L2:L-K2:K,"")))}');
+  sh.getRange('N1').setFormula('={"Km affaires";ARRAYFORMULA(IF(J2:J="",,SUMIF(H2:H,J2:J,G2:G)))}');
+  sh.getRange('O1').setFormula('={"% usage affaires";ARRAYFORMULA(IF(J2:J="",,IF(ISNUMBER(M2:M),IF(N2:N/M2:M>1,1,N2:N/M2:M),"")))}');
+  const annee = new Date().getFullYear();
+  const annees = sh.getRange('J2:J50').getValues().map(function (r) { return Number(r[0]); });
+  if (annees.indexOf(annee) === -1) {
+    const libre = annees.indexOf(0);
+    if (libre !== -1) sh.getRange(libre + 2, 10).setValue(annee);
+  }
+  ss.setNamedRange('KM_ANNEES', sh.getRange(PLAGE_KM_ANNEES));
+
+  styliserEntete_(sh, 15);
+  sh.getRange('G1:H1').setBackground('#F1F3F4').setFontColor('#5F6368');
+  sh.getRange('M1:O1').setBackground('#F1F3F4').setFontColor('#5F6368');
+  sh.getRange('I1').setBackground(null);
+  sh.getRange('A2:A').setNumberFormat(FORMAT_DATE);
+  sh.getRange('A2:A').setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build());
+  sh.getRange('D2:D').setNumberFormat('0.0').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireNumberGreaterThan(0).setAllowInvalid(false).setHelpText('Distance en km, aller seulement').build());
+  sh.getRange('E2:E').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Oui', 'Non'], true).build());
+  sh.getRange('G2:G').setNumberFormat('0.0');
+  sh.getRange('J2:J50').setNumberFormat('0');
+  sh.getRange('K2:N50').setNumberFormat('#,##0');
+  sh.getRange('O2:O50').setNumberFormat('0%');
+  sh.setColumnWidth(1, 90); sh.setColumnWidth(2, 170); sh.setColumnWidth(3, 190);
+  sh.setColumnWidths(4, 2, 80); sh.setColumnWidth(6, 16); sh.setColumnWidths(7, 2, 80); sh.setColumnWidth(9, 16);
+  sh.setColumnWidth(10, 60); sh.setColumnWidths(11, 2, 120); sh.setColumnWidths(13, 3, 95);
+  sh.setFrozenColumns(0);
+  if (sh.getRange('J52').isBlank()) {
+    sh.getRange('J52').setValue('Notez l\'odomètre au début et à la fin de chaque année (ou la lecture actuelle en cours d\'année). ' +
+      'Le % d\'usage affaires = km affaires ÷ km totaux. Il s\'applique aux dépenses de la catégorie « Véhicule ».')
+      .setWrap(false).setFontStyle('italic').setFontColor('#5F6368');
+  }
 }
 
 // ---------------------------------------------------------------- Taxes par trimestre
@@ -319,6 +382,7 @@ function configurerDashboard_(ss) {
     ['Taxes trim. en cours', '=' + T + '!B16', FORMAT_ARGENT],
     ['Taxes nettes (année)', '=' + T + '!F11', FORMAT_ARGENT],
     ['Factures à vérifier', '=COUNTIF(' + D + '!$I:$I,"' + STATUT.VERIFIER + '")', '0'],
+    ['Usage auto (km)', '=IFERROR(VLOOKUP($B$2,KM_ANNEES,6,FALSE),"")', '0%'],
   ];
   kpis.forEach(function (k, i) {
     sh.getRange(4 + i, 1).setValue(k[0]);

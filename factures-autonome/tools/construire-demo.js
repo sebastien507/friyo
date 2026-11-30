@@ -13,7 +13,7 @@ ${lire('Config.gs')}
 ${lire('Logique.gs')}
 (function () {
   const P = {
-    tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, delaiMois: 1,
+    tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, delaiMois: 1, categorieVehicule: 'Véhicule',
     categories: CATEGORIES_DEFAUT.map((c) => ({ nom: c[0], pctDeductible: c[1], pctCti: c[2], usageDefaut: c[3], t2125: c[4] })),
   };
   const auj = new Date();
@@ -60,6 +60,31 @@ ${lire('Logique.gs')}
     [10, 31, 'Groupe Axis', 4100], [11, 15, 'Client Boston LLC', 3000, 'Aucune'], [11, 28, 'Taktik Manufacturing', 5750],
   ].map((r) => ({ date: jour(r[0], r[1]), client: r[2], montant: r[3], taxes: r[4] || 'TPS+TVQ' })).filter((r) => r.date <= auj);
 
+  // Registre kilométrique : trajets types répétés pendant l'année.
+  const TYPES_TRAJETS = [
+    ['Taktik Manufacturing, Laval', 'Suivi de production', 38],
+    ['Groupe Axis, Longueuil', 'Revue de conception', 27],
+    ['Lumen Design, Montréal', 'Atelier client', 14],
+    ['Laboratoire CSA, Pointe-Claire', 'Essais de certification', 31],
+    ['Bureau en Gros, Brossard', 'Achat de fournitures', 9],
+  ];
+  const TRAJETS = [];
+  for (let m = 1; m <= 12; m++) {
+    [4, 11, 17, 24].forEach((j, i) => {
+      const t = TYPES_TRAJETS[(m + i) % TYPES_TRAJETS.length];
+      const d = jour(m, j);
+      if (d <= auj && !(m % 3 === 0 && i === 3)) TRAJETS.push({ id: TRAJETS.length + 1, date: d, destination: t[0], motif: t[1], km: t[2], allerRetour: t[2] > 10 });
+    });
+  }
+  const ODOMETRE = { [annee]: { debut: 48210, fin: 48210 + Math.round(600 * (auj.getMonth() + auj.getDate() / 31)) } };
+  const km1 = (n) => Math.round(n * 10) / 10;
+  const kmAnnee = (a) => {
+    const de = TRAJETS.filter((t) => t.date.getFullYear() === a);
+    const aff = de.reduce((s, t) => s + kmComptes_(t.km, t.allerRetour), 0);
+    const o = ODOMETRE[a] || { debut: '', fin: '' };
+    return { de, aff, o, pct: pctUsageVehicule_(aff, o.debut, o.fin) };
+  };
+
   const LECTURES = [
     { fournisseur: 'Bureau en Gros', categorie: 'Fournitures et frais de bureau', st: 39.99 },
     { fournisseur: 'Tim Hortons', categorie: 'Repas et représentation', st: 18.4, verifier: 'Lecture incertaine (confiance 58 %)' },
@@ -69,8 +94,8 @@ ${lire('Logique.gs')}
 
   const trimestreCourant = () => {
     const q = trimestreDe_(auj);
-    const ag = agregerAnnee_(DEPENSES, REVENUS, P, annee);
-    const prec = q === 1 ? agregerAnnee_(DEPENSES, REVENUS, P, annee - 1).trimestres[3] : ag.trimestres[q - 2];
+    const ag = agregerAnnee_(DEPENSES, REVENUS, P, annee, kmAnnee(annee).pct);
+    const prec = q === 1 ? agregerAnnee_(DEPENSES, REVENUS, P, annee - 1, kmAnnee(annee - 1).pct).trimestres[3] : ag.trimestres[q - 2];
     const echeance = (a, t) => iso(new Date(a, t * 3 + 1, 0));
     const ap = q === 1 ? annee - 1 : annee, qp = q === 1 ? 4 : q - 1;
     return { q, net: ag.trimestres[q - 1].net, ech: echeance(annee, q), prec: prec.net, ap, qp, echPrec: echeance(ap, qp) };
@@ -85,6 +110,7 @@ ${lire('Logique.gs')}
         precedentAPayer: t.echPrec >= iso(auj), aVerifier: DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length, enAttente: 0,
         categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
         tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#',
+        categorieVehicule: P.categorieVehicule, pctVehicule: kmAnnee(annee).pct,
       };
     },
     apiRecentes() {
@@ -92,7 +118,7 @@ ${lire('Logique.gs')}
         .map((d) => ({ date: iso(d.date), fournisseur: d.fournisseur, categorie: d.categorie, total: d.total, statut: d.statut }));
     },
     apiDashboard(a) {
-      const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a));
+      const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a), kmAnnee(Number(a)).pct);
       res.aVerifier = DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length;
       res.echeances = [1, 2, 3, 4].map((q) => iso(new Date(Number(a), q * 3 + 1, 0)));
       return res;
@@ -119,6 +145,41 @@ ${lire('Logique.gs')}
       Object.assign(d, { date, fournisseur: v.fournisseur, categorie: v.categorie, sousTotal: v.sousTotal, tps: v.tps, tvq: v.tvq,
         total: v.total, usage: v.usage, statut: STATUT.OK, remarques: 'Vérifié' });
       return { restantes: DEPENSES.filter((x) => x.statut === STATUT.VERIFIER).length };
+    },
+    apiKilometrage(a) {
+      a = Number(a);
+      const k = kmAnnee(a);
+      const vues = {};
+      const destinations = [];
+      TRAJETS.slice().reverse().forEach((t) => {
+        if (vues[t.destination]) return;
+        vues[t.destination] = true;
+        destinations.push({ destination: t.destination, motif: t.motif, km: t.km, allerRetour: t.allerRetour });
+      });
+      const mois = Array(12).fill(0);
+      k.de.forEach((t) => { mois[t.date.getMonth()] += kmComptes_(t.km, t.allerRetour); });
+      const total = k.o.debut !== '' && k.o.fin !== '' && k.o.fin > k.o.debut ? k.o.fin - k.o.debut : '';
+      return {
+        annee: a, kmAffaires: km1(k.aff), odoDebut: k.o.debut, odoFin: k.o.fin, kmTotaux: total, pct: k.pct, nbTrajets: k.de.length,
+        mois: mois.map(km1), destinations,
+        trajets: k.de.slice().sort((x, y) => y.date - x.date || y.id - x.id).slice(0, 8)
+          .map((t) => ({ date: iso(t.date), destination: t.destination, motif: t.motif, km: kmComptes_(t.km, t.allerRetour), allerRetour: t.allerRetour })),
+      };
+    },
+    apiAjouterTrajet(v) {
+      const date = parseDateIso_(v.date);
+      const n = versNombre_(v.km);
+      if (!date) throw new Error('Date invalide');
+      if (!(n > 0)) throw new Error('Distance invalide');
+      if (!String(v.destination || '').trim()) throw new Error('Destination manquante');
+      TRAJETS.push({ id: TRAJETS.length + 1, date, destination: v.destination.trim(), motif: v.motif || '', km: km1(n), allerRetour: !!v.allerRetour });
+      return API.apiKilometrage(date.getFullYear());
+    },
+    apiOdometre(v) {
+      const debut = versNombre_(v.debut), fin = versNombre_(v.fin);
+      if (debut !== null && fin !== null && fin <= debut) throw new Error("L'odomètre de fin doit dépasser celui du début");
+      ODOMETRE[Number(v.annee)] = { debut: debut === null ? '' : debut, fin: fin === null ? '' : fin };
+      return API.apiKilometrage(Number(v.annee));
     },
     apiAjouterRevenu(v) {
       const date = parseDateIso_(v.date);

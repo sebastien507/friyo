@@ -50,6 +50,7 @@ function lireParams_() {
     seuilConfiance: num_(valeurs.SEUIL_CONFIANCE, 0.75),
     delaiMois: num_(valeurs.DELAI_ECHEANCE_MOIS, 1),
     categorieDefaut: String(valeurs.CATEGORIE_DEFAUT || 'Autres dépenses'),
+    categorieVehicule: String(valeurs.CATEGORIE_VEHICULE || '').trim(),
     modele: String(valeurs.MODELE_CLAUDE || 'claude-opus-5-5').trim(),
     effort: String(valeurs.EFFORT_CLAUDE || 'low').trim().toLowerCase(),
     categories: categories,

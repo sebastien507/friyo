@@ -52,6 +52,8 @@ function apiEtat() {
     tauxTps: p.tauxTps,
     tauxTvq: p.tauxTvq,
     tolerance: p.tolerance,
+    categorieVehicule: p.categorieVehicule,
+    pctVehicule: lireKilometrage_(new Date().getFullYear()).pct,
     cleConfiguree: !!props_().getProperty(PROP.CLE_API),
     urlClasseur: ss_().getUrl(),
     urlDossier: dossierATraiter_().getUrl(),
@@ -219,7 +221,7 @@ function apiDashboard(annee) {
   const p = lireParams_();
   annee = Number(annee) || new Date().getFullYear();
   const depenses = lireDepenses_();
-  const res = agregerAnnee_(depenses, lireRevenus_(), p, annee);
+  const res = agregerAnnee_(depenses, lireRevenus_(), p, annee, lireKilometrage_(annee).pct);
   res.aVerifier = depenses.filter(function (d) { return d.statut === STATUT.VERIFIER; }).length;
   res.echeances = res.trimestres.map(function (t) {
     const fin = new Date(annee, t.q * 3, 0);
@@ -236,4 +238,91 @@ function apiRecentes() {
     .map(function (d) {
       return { date: formaterDate_(d.date), fournisseur: d.fournisseur, categorie: d.categorie, total: d.total === '' ? '' : Number(d.total), statut: d.statut };
     });
+}
+
+// ---------------------------------------------------------------- Kilométrage
+
+/** Trajets et odomètre d'une année. */
+function lireKilometrage_(annee) {
+  const sh = feuille_(NOMS.KM);
+  const n = prochaineLigne_(sh) - 2;
+  const trajets = n < 1 ? [] : sh.getRange(2, 1, n, NB_COL_SAISIE_KM).getValues().map(function (v, i) {
+    return {
+      ligne: i + 2,
+      date: v[COL_KM.DATE - 1],
+      destination: String(v[COL_KM.DESTINATION - 1] || ''),
+      motif: String(v[COL_KM.MOTIF - 1] || ''),
+      km: Number(v[COL_KM.KM - 1]) || 0,
+      allerRetour: v[COL_KM.ALLER_RETOUR - 1] === 'Oui',
+    };
+  });
+  const odo = sh.getRange('J2:L50').getValues();
+  let debut = '', fin = '';
+  odo.forEach(function (r) { if (Number(r[0]) === annee) { debut = r[1]; fin = r[2]; } });
+  const deLAnnee = trajets.filter(function (t) { return estDate_(t.date) && t.date.getFullYear() === annee; });
+  const kmAffaires = deLAnnee.reduce(function (s, t) { return s + kmComptes_(t.km, t.allerRetour); }, 0);
+  return { trajets: trajets, deLAnnee: deLAnnee, debut: debut, fin: fin, kmAffaires: kmAffaires, pct: pctUsageVehicule_(kmAffaires, debut, fin) };
+}
+
+/** Données de l'écran Kilométrage. */
+function apiKilometrage(annee) {
+  annee = Number(annee) || new Date().getFullYear();
+  const k = lireKilometrage_(annee);
+  // Destinations déjà utilisées (la plus récente d'abord) pour la saisie rapide.
+  const vues = {};
+  const destinations = [];
+  k.trajets.slice().reverse().forEach(function (t) {
+    const cle = t.destination.toLowerCase();
+    if (!t.destination || vues[cle]) return;
+    vues[cle] = true;
+    destinations.push({ destination: t.destination, motif: t.motif, km: t.km, allerRetour: t.allerRetour });
+  });
+  const mois = [];
+  for (let i = 0; i < 12; i++) mois.push(0);
+  k.deLAnnee.forEach(function (t) { mois[t.date.getMonth()] += kmComptes_(t.km, t.allerRetour); });
+  return {
+    annee: annee,
+    kmAffaires: Math.round(k.kmAffaires * 10) / 10,
+    odoDebut: k.debut === '' ? '' : Number(k.debut),
+    odoFin: k.fin === '' ? '' : Number(k.fin),
+    kmTotaux: (k.debut !== '' && k.fin !== '' && Number(k.fin) > Number(k.debut)) ? Number(k.fin) - Number(k.debut) : '',
+    pct: k.pct,
+    nbTrajets: k.deLAnnee.length,
+    mois: mois.map(function (m) { return Math.round(m * 10) / 10; }),
+    trajets: k.deLAnnee.slice().sort(function (a, b) { return b.date - a.date || b.ligne - a.ligne; }).slice(0, 8).map(function (t) {
+      return { date: formaterDate_(t.date), destination: t.destination, motif: t.motif, km: kmComptes_(t.km, t.allerRetour), allerRetour: t.allerRetour };
+    }),
+    destinations: destinations.slice(0, 20),
+  };
+}
+
+/** Ajoute un trajet d'affaires. */
+function apiAjouterTrajet(d) {
+  const date = parseDateIso_(d.date);
+  if (!date) throw new Error('Date invalide');
+  const km = versNombre_(d.km);
+  if (km === null || km <= 0 || km > 5000) throw new Error('Distance invalide');
+  if (!String(d.destination || '').trim()) throw new Error('Destination manquante');
+  const sh = feuille_(NOMS.KM);
+  const no = prochaineLigne_(sh);
+  sh.getRange(no, 1, 1, NB_COL_SAISIE_KM).setValues([[
+    date, String(d.destination).trim(), String(d.motif || '').trim(), Math.round(km * 10) / 10, d.allerRetour ? 'Oui' : 'Non',
+  ]]);
+  return apiKilometrage(date.getFullYear());
+}
+
+/** Enregistre les lectures d'odomètre d'une année. */
+function apiOdometre(d) {
+  const annee = Number(d.annee);
+  if (!(annee >= 2000 && annee <= 2100)) throw new Error('Année invalide');
+  const debut = versNombre_(d.debut), fin = versNombre_(d.fin);
+  if (debut !== null && debut < 0) throw new Error('Odomètre de début invalide');
+  if (debut !== null && fin !== null && fin <= debut) throw new Error('L\'odomètre de fin doit dépasser celui du début');
+  const sh = feuille_(NOMS.KM);
+  const annees = sh.getRange('J2:J50').getValues().map(function (r) { return Number(r[0]); });
+  let i = annees.indexOf(annee);
+  if (i === -1) i = annees.indexOf(0);
+  if (i === -1) throw new Error('Tableau des odomètres plein');
+  sh.getRange(i + 2, 10, 1, 3).setValues([[annee, debut === null ? '' : debut, fin === null ? '' : fin]]);
+  return apiKilometrage(annee);
 }

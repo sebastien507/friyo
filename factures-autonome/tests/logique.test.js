@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const src = path.join(__dirname, '..', 'src');
 const code = ['Config.gs', 'Logique.gs'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, STATUT })');
+const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, kmComptes_, pctUsageVehicule_, STATUT })');
 
 const P = {
   tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, seuilConfiance: 0.75, categorieDefaut: 'Autres dépenses',
@@ -145,6 +145,29 @@ test('agregerAnnee_ : totaux, mois, trimestres et catégories', () => {
   assert.strictEqual(a.trimestres[0].net, 149.75 - 7.49);
   assert.strictEqual(a.trimestres[3].net, -8.99);
   assert.strictEqual(a.categories.length, 2);
+});
+
+test('kilométrage : aller-retour et % d\'usage affaires', () => {
+  assert.strictEqual(L.kmComptes_(38, true), 76);
+  assert.strictEqual(L.kmComptes_(38, 'Non'), 38);
+  assert.strictEqual(L.pctUsageVehicule_(3000, 40000, 50000), 0.3);
+  assert.strictEqual(L.pctUsageVehicule_(3000, 40000, ''), null);
+  assert.strictEqual(L.pctUsageVehicule_(3000, 50000, 40000), null);
+  assert.strictEqual(L.pctUsageVehicule_(12000, 40000, 50000), 1);
+});
+
+test('agregerAnnee_ applique le % du registre aux dépenses Véhicule', () => {
+  const p = { tauxTps: 0.05, tauxTvq: 0.09975, categorieVehicule: 'Véhicule', categories: [
+    { nom: 'Véhicule', pctDeductible: 1, pctCti: 1 }, { nom: 'Autres', pctDeductible: 1, pctCti: 1 }] };
+  const dep = [
+    { date: new Date(2026, 4, 1), categorie: 'Véhicule', sousTotal: 100, tps: 5, tvq: 9.98, total: 114.98, usage: 0.5 },
+    { date: new Date(2026, 4, 2), categorie: 'Autres', sousTotal: 100, tps: 5, tvq: 9.98, total: 114.98, usage: 0.5 },
+  ];
+  const sans = L.agregerAnnee_(dep, [], p, 2026);
+  const avec = L.agregerAnnee_(dep, [], p, 2026, 0.3);
+  assert.strictEqual(sans.totaux.deductible, 100);   // 50 + 50
+  assert.strictEqual(avec.totaux.deductible, 80);    // 30 (véhicule à 30 %) + 50
+  assert.strictEqual(avec.totaux.cti, 1.5 + 2.5);
 });
 
 test('taxesRevenu_ selon l\'option', () => {

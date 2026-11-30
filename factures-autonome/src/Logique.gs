@@ -160,12 +160,30 @@ function taxesRevenu_(montant, option, p) {
   return { tps: tps, tvq: tvq };
 }
 
+// ---------------------------------------------------------------- Kilométrage
+
+/** Km comptés pour un trajet (doublés si aller-retour). */
+function kmComptes_(km, allerRetour) {
+  const n = Number(km) || 0;
+  return allerRetour === true || allerRetour === 'Oui' ? n * 2 : n;
+}
+
+/**
+ * % d'usage affaires du véhicule pour l'année, ou null si l'odomètre est incomplet.
+ * Plafonné à 100 %.
+ */
+function pctUsageVehicule_(kmAffaires, odoDebut, odoFin) {
+  const debut = versNombre_(odoDebut), fin = versNombre_(odoFin);
+  if (debut === null || fin === null || fin <= debut) return null;
+  return Math.min(1, Math.round(((Number(kmAffaires) || 0) / (fin - debut)) * 10000) / 10000);
+}
+
 /**
  * Agrège une année : totaux, mois, catégories, taxes par trimestre.
  * @param {Array<{date:Date,categorie:string,sousTotal:number,tps:number,tvq:number,total:number,usage:number}>} depenses
  * @param {Array<{date:Date,montant:number,taxes:string}>} revenus
  */
-function agregerAnnee_(depenses, revenus, p, annee) {
+function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   const mois = [];
   for (let i = 0; i < 12; i++) mois.push({ entrees: 0, sorties: 0 });
   const trimestres = [1, 2, 3, 4].map(function (q) { return { q: q, percues: 0, payees: 0 }; });
@@ -184,7 +202,8 @@ function agregerAnnee_(depenses, revenus, p, annee) {
   depenses.forEach(function (d) {
     if (!estDate_(d.date) || d.date.getFullYear() !== annee) return;
     const cat = categorieParNom_(p, d.categorie);
-    const c = calculerDepense_(d, cat);
+    const vehicule = p.categorieVehicule && d.categorie === p.categorieVehicule && typeof pctVehicule === 'number';
+    const c = calculerDepense_(vehicule ? Object.assign({}, d, { usage: pctVehicule }) : d, cat);
     const st = Number(d.sousTotal) || 0;
     r.depenses += st; r.deductible += c.deductible; r.cti += c.cti; r.rti += c.rti;
     mois[d.date.getMonth()].sorties += st;

@@ -47,6 +47,7 @@ L'app reprend la présentation de CapScope : barre latérale sur ordinateur (Ent
 - **Sans l'app** : déposez le fichier dans le dossier Drive *Factures à traiter* ; il est traité au prochain passage (≤ 5 min). Les photos HEIC sont converties par Drive.
 - **À vérifier** : chaque facture douteuse affiche l'aperçu, la raison et des champs corrigeables. Boutons *Taxes depuis sous-total* / *Taxes incluses dans total*, puis *✓ Valider*.
 - **Dashboard** : revenus, dépenses, déductible et bénéfice de l'année (flèches ← →), graphique entrées vs sorties par mois, TPS + TVQ à remettre par trimestre avec échéances, dépenses par catégorie avec la part déductible, et résumé T2125 / TP-80-V à copier.
+- **Kilométrage** : ajoutez un trajet en quelques secondes. Une destination déjà utilisée reprend sa distance, son motif et l'aller-retour. Notez l'odomètre au début et à la fin de l'année (ou la lecture actuelle) pour obtenir le % d'usage affaires du véhicule.
 - **Revenu** : formulaire simple (TPS/TVQ calculées). Ou directement dans l'onglet Revenus, ou via un Google Form (*Factures › Créer le formulaire de revenus*).
 
 ### Quand une facture passe « À vérifier »
@@ -60,6 +61,7 @@ Total ≠ sous-total + TPS + TVQ (au-delà de la `TOLERANCE`), confiance de lect
 | **Dashboard** | Filtre **Année** (B2), indicateurs, entrées vs sorties par mois (graphique), dépenses par catégorie, résumé T2125 / TP-80-V et texte prêt à copier. Trois colonnes étroites, sans cellules fusionnées : lisible dans l'app mobile Google Sheets. |
 | **Dépenses** | A–N saisies (date, fournisseur, catégorie, sous-total, TPS, TVQ, total, % usage affaires, statut, remarques, n° TPS/TVQ, lien vers la facture…). O–X **calculées** : % déductible, % CTI/RTI, montant déductible, CTI, RTI, année, trimestre, mois, ligne T2125, poste TP-80-V. |
 | **Revenus** | Date, client, description, montant avant taxes, taxes facturées (`TPS+TVQ`, `TPS seulement`, `Aucune`), n° facture → TPS/TVQ perçues et total calculés. |
+| **Kilométrage** | Registre des trajets d'affaires (date, destination, motif, km, aller-retour) et odomètre par année (début, fin ou lecture actuelle). Calcule km affaires ÷ km totaux = **% d'usage affaires**, appliqué automatiquement aux dépenses de la catégorie  de la même année (colonne « % usage appliqué » de Dépenses). Sans odomètre complet, le % saisi sur chaque facture s'applique. |
 | **Taxes par trimestre** | Par trimestre : TPS/TVQ perçues − CTI/RTI = **à remettre**, échéance (fin du trimestre + `DELAI_ECHEANCE_MOIS`), état. Plus : **à mettre de côté pour le trimestre en cours** et montant du trimestre précédent. |
 | **Paramètres** | Taux, tolérance, seuil de confiance, délai, modèle et effort Claude, et la table des catégories (% déductible, % CTI/RTI, % usage par défaut, ligne T2125, poste TP-80-V, indice de lecture). **Tout est modifiable** : les formules et la lecture automatique s'y réfèrent. |
 
