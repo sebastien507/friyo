@@ -120,7 +120,89 @@ function evaluerExtraction_(ex, p, maintenant) {
   return { statut: raisons.length ? STATUT.VERIFIER : STATUT.OK, raisons: raisons, infos: infos };
 }
 
+function categorieParNom_(p, nom) {
+  for (let i = 0; i < p.categories.length; i++) if (p.categories[i].nom === nom) return p.categories[i];
+  return null;
+}
+
 /** Écart total vs sous-total + taxes, pour une correction manuelle. */
 function ecartMontants_(sousTotal, tps, tvq, total) {
   return arrondir2_((sousTotal || 0) + (tps || 0) + (tvq || 0) - (total || 0));
+}
+
+// ---------------------------------------------------------------- Agrégats (Dashboard de l'app)
+
+/**
+ * Calcule CTI, RTI et montant déductible d'une dépense (mêmes règles que les
+ * formules de l'onglet Dépenses).
+ * @param {{tps:number,tvq:number,total:number,usage:number}} d
+ * @param {{pctDeductible:number,pctCti:number}|null} cat
+ */
+function calculerDepense_(d, cat) {
+  const pctDed = cat ? cat.pctDeductible : 1;
+  const pctCti = cat ? cat.pctCti : 1;
+  const usage = (d.usage === '' || d.usage === null || d.usage === undefined) ? 1 : Number(d.usage);
+  const cti = arrondir2_((Number(d.tps) || 0) * pctCti * usage);
+  const rti = arrondir2_((Number(d.tvq) || 0) * pctCti * usage);
+  const deductible = arrondir2_(((Number(d.total) || 0) * usage - cti - rti) * pctDed);
+  return { cti: cti, rti: rti, deductible: deductible };
+}
+
+function estDate_(v) {
+  return Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime());
+}
+
+/** TPS/TVQ perçues sur un revenu selon l'option de taxes. */
+function taxesRevenu_(montant, option, p) {
+  const m = Number(montant) || 0;
+  const tps = option === 'Aucune' ? 0 : arrondir2_(m * p.tauxTps);
+  const tvq = (!option || option === 'TPS+TVQ') ? arrondir2_(m * p.tauxTvq) : 0;
+  return { tps: tps, tvq: tvq };
+}
+
+/**
+ * Agrège une année : totaux, mois, catégories, taxes par trimestre.
+ * @param {Array<{date:Date,categorie:string,sousTotal:number,tps:number,tvq:number,total:number,usage:number}>} depenses
+ * @param {Array<{date:Date,montant:number,taxes:string}>} revenus
+ */
+function agregerAnnee_(depenses, revenus, p, annee) {
+  const mois = [];
+  for (let i = 0; i < 12; i++) mois.push({ entrees: 0, sorties: 0 });
+  const trimestres = [1, 2, 3, 4].map(function (q) { return { q: q, percues: 0, payees: 0 }; });
+  const cats = {};
+  const r = { revenus: 0, depenses: 0, deductible: 0, tpsPercue: 0, tvqPercue: 0, cti: 0, rti: 0 };
+
+  revenus.forEach(function (v) {
+    if (!estDate_(v.date) || v.date.getFullYear() !== annee) return;
+    const t = taxesRevenu_(v.montant, v.taxes, p);
+    const m = Number(v.montant) || 0;
+    r.revenus += m; r.tpsPercue += t.tps; r.tvqPercue += t.tvq;
+    mois[v.date.getMonth()].entrees += m;
+    trimestres[trimestreDe_(v.date) - 1].percues += t.tps + t.tvq;
+  });
+
+  depenses.forEach(function (d) {
+    if (!estDate_(d.date) || d.date.getFullYear() !== annee) return;
+    const cat = categorieParNom_(p, d.categorie);
+    const c = calculerDepense_(d, cat);
+    const st = Number(d.sousTotal) || 0;
+    r.depenses += st; r.deductible += c.deductible; r.cti += c.cti; r.rti += c.rti;
+    mois[d.date.getMonth()].sorties += st;
+    trimestres[trimestreDe_(d.date) - 1].payees += c.cti + c.rti;
+    const nom = d.categorie || 'Sans catégorie';
+    if (!cats[nom]) cats[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
+    cats[nom].total += Number(d.total) || 0;
+    cats[nom].deductible += c.deductible;
+  });
+
+  Object.keys(r).forEach(function (k) { r[k] = arrondir2_(r[k]); });
+  mois.forEach(function (m) { m.entrees = arrondir2_(m.entrees); m.sorties = arrondir2_(m.sorties); });
+  trimestres.forEach(function (t) { t.net = arrondir2_(t.percues - t.payees); t.percues = arrondir2_(t.percues); t.payees = arrondir2_(t.payees); });
+  const categories = Object.keys(cats).map(function (k) {
+    return { nom: cats[k].nom, total: arrondir2_(cats[k].total), deductible: arrondir2_(cats[k].deductible), t2125: cats[k].t2125 };
+  }).sort(function (a, b) { return b.total - a.total; });
+
+  r.net = arrondir2_(r.tpsPercue + r.tvqPercue - r.cti - r.rti);
+  r.benefice = arrondir2_(r.revenus - r.deductible);
+  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
 }

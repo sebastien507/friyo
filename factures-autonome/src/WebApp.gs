@@ -181,3 +181,59 @@ function ajouterRevenu_(date, client, description, montant, taxes, noFacture) {
     date, String(client).trim(), String(description || '').trim(), arrondir2_(montant), taxes, String(noFacture || '').trim(),
   ]]);
 }
+
+/** Lignes brutes des dépenses (colonnes A à N). */
+function lireDepenses_() {
+  const sh = feuille_(NOMS.DEPENSES);
+  const n = prochaineLigne_(sh) - 2;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, NB_COL_SAISIE_DEP).getValues().map(function (v, i) {
+    return {
+      ligne: i + 2,
+      date: v[COL_DEP.DATE - 1],
+      fournisseur: String(v[COL_DEP.FOURNISSEUR - 1] || ''),
+      categorie: String(v[COL_DEP.CATEGORIE - 1] || ''),
+      sousTotal: v[COL_DEP.SOUS_TOTAL - 1],
+      tps: v[COL_DEP.TPS - 1],
+      tvq: v[COL_DEP.TVQ - 1],
+      total: v[COL_DEP.TOTAL - 1],
+      usage: v[COL_DEP.USAGE - 1],
+      statut: v[COL_DEP.STATUT - 1],
+      fichierId: v[COL_DEP.FICHIER_ID - 1],
+      ajoute: v[COL_DEP.AJOUTE - 1],
+    };
+  });
+}
+
+function lireRevenus_() {
+  const sh = feuille_(NOMS.REVENUS);
+  const n = prochaineLigne_(sh) - 2;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, NB_COL_SAISIE_REV).getValues().map(function (v) {
+    return { date: v[COL_REV.DATE - 1], client: v[COL_REV.CLIENT - 1], montant: v[COL_REV.MONTANT - 1], taxes: v[COL_REV.TAXES - 1] };
+  });
+}
+
+/** Données de l'écran Dashboard pour une année. */
+function apiDashboard(annee) {
+  const p = lireParams_();
+  annee = Number(annee) || new Date().getFullYear();
+  const depenses = lireDepenses_();
+  const res = agregerAnnee_(depenses, lireRevenus_(), p, annee);
+  res.aVerifier = depenses.filter(function (d) { return d.statut === STATUT.VERIFIER; }).length;
+  res.echeances = res.trimestres.map(function (t) {
+    const fin = new Date(annee, t.q * 3, 0);
+    return formaterDate_(new Date(fin.getFullYear(), fin.getMonth() + 1 + p.delaiMois, 0));
+  });
+  return res;
+}
+
+/** Les dernières dépenses ajoutées (colonne de droite). */
+function apiRecentes() {
+  return lireDepenses_()
+    .sort(function (a, b) { return (b.ajoute instanceof Date ? b.ajoute.getTime() : 0) - (a.ajoute instanceof Date ? a.ajoute.getTime() : 0) || b.ligne - a.ligne; })
+    .slice(0, 6)
+    .map(function (d) {
+      return { date: formaterDate_(d.date), fournisseur: d.fournisseur, categorie: d.categorie, total: d.total === '' ? '' : Number(d.total), statut: d.statut };
+    });
+}

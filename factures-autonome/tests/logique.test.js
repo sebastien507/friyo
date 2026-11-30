@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const src = path.join(__dirname, '..', 'src');
 const code = ['Config.gs', 'Logique.gs'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, STATUT })');
+const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, STATUT })');
 
 const P = {
   tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, seuilConfiance: 0.75, categorieDefaut: 'Autres dépenses',
@@ -117,6 +117,40 @@ test('repas : 50 % déductible et CTI/RTI à 50 %', () => {
 test('cellulaire à 60 % d\'usage affaires', () => {
   const c = calcul(114.98, 5, 9.98, 1, 1, 0.6);
   assert.deepStrictEqual(c, { cti: 3, rti: 5.99, deductible: 60 });
+});
+
+test('agregerAnnee_ : totaux, mois, trimestres et catégories', () => {
+  const p = { tauxTps: 0.05, tauxTvq: 0.09975, categories: [
+    { nom: 'Repas et représentation', pctDeductible: 0.5, pctCti: 0.5, t2125: 8523 },
+    { nom: 'Télécommunications', pctDeductible: 1, pctCti: 1, t2125: 9220 },
+  ] };
+  const dep = [
+    { date: new Date(2026, 2, 4), categorie: 'Repas et représentation', sousTotal: 100, tps: 5, tvq: 9.98, total: 114.98, usage: 1 },
+    { date: new Date(2026, 10, 2), categorie: 'Télécommunications', sousTotal: 100, tps: 5, tvq: 9.98, total: 114.98, usage: 0.6 },
+    { date: new Date(2025, 10, 2), categorie: 'Télécommunications', sousTotal: 999, tps: 0, tvq: 0, total: 999, usage: 1 },
+  ];
+  const rev = [
+    { date: new Date(2026, 0, 31), montant: 1000, taxes: 'TPS+TVQ' },
+    { date: new Date(2026, 10, 15), montant: 2000, taxes: 'Aucune' },
+  ];
+  const a = L.agregerAnnee_(dep, rev, p, 2026);
+  assert.strictEqual(a.totaux.revenus, 3000);
+  assert.strictEqual(a.totaux.depenses, 200);
+  assert.strictEqual(a.totaux.deductible, 53.75 + 60);
+  assert.strictEqual(a.totaux.tpsPercue, 50);
+  assert.strictEqual(a.totaux.tvqPercue, 99.75);
+  assert.strictEqual(a.totaux.cti, 2.5 + 3);
+  assert.strictEqual(a.mois[0].entrees, 1000);
+  assert.strictEqual(a.mois[10].sorties, 100);
+  assert.strictEqual(a.trimestres[0].net, 149.75 - 7.49);
+  assert.strictEqual(a.trimestres[3].net, -8.99);
+  assert.strictEqual(a.categories.length, 2);
+});
+
+test('taxesRevenu_ selon l\'option', () => {
+  const p = { tauxTps: 0.05, tauxTvq: 0.09975 };
+  assert.strictEqual(L.taxesRevenu_(1000, 'TPS seulement', p).tvq, 0);
+  assert.strictEqual(L.taxesRevenu_(1000, '', p).tvq, 99.75);
 });
 
 console.log('\n' + n + ' tests réussis');

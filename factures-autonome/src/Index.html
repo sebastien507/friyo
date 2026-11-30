@@ -6,78 +6,161 @@
   <?!= include('Styles'); ?>
 </head>
 <body>
-  <header class="entete">
-    <h1>Factures</h1>
-    <button id="btnRafraichir" class="btn-icone" type="button" aria-label="Rafraîchir">↻</button>
-  </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="logo" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="246.5 17.6" stroke-dashoffset="-8.8" transform="rotate(-90 50 50)"/>
+      <circle cx="50" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-dasharray="106.8 50.3" transform="rotate(90 50 50)"/>
+    </symbol>
+  </svg>
 
-  <main>
-    <section id="resume" class="carte resume" aria-live="polite">
-      <div class="resume-ligne">
-        <span class="etiquette">À mettre de côté <span id="rTrimestre"></span></span>
-        <strong id="rMontant" class="montant">…</strong>
-      </div>
-      <div class="sous" id="rEcheance"></div>
-      <div class="sous alerte" id="rPrecedent" hidden></div>
-      <div class="sous alerte" id="rCle" hidden>Clé API Claude non configurée : menu Factures › Définir la clé API Claude dans le classeur.</div>
-    </section>
+  <div class="coquille">
+    <aside class="laterale">
+      <div class="logo"><svg width="26" height="26"><use href="#logo"/></svg><span>Factures</span></div>
+      <nav class="nav">
+        <button class="nav-item active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
+        <button class="nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
+        <button class="nav-item" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier <b class="badge" data-badge hidden></b></button>
+        <button class="nav-item" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
+        <div class="nav-sep"></div>
+        <a class="nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
+        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📁</span>Dossier Drive</a>
+      </nav>
+      <div class="lateral-pied">TPS/TVQ · Québec</div>
+    </aside>
 
-    <!-- AJOUTER -->
-    <section id="vue-ajouter" class="vue active">
-      <label class="gros-bouton" for="inputPhoto">
-        <span class="gros-icone" aria-hidden="true">📷</span>
-        <span>Prendre une photo</span>
-      </label>
-      <input id="inputPhoto" type="file" accept="image/*" capture="environment" hidden>
+    <div class="contenu">
+      <header class="entete-mobile">
+        <div class="logo"><svg width="24" height="24"><use href="#logo"/></svg><span>Factures</span></div>
+        <button id="btnRafraichirMobile" class="btn carre" type="button" aria-label="Rafraîchir">↻</button>
+      </header>
 
-      <label class="bouton-secondaire" for="inputFichiers">Choisir un fichier</label>
-      <input id="inputFichiers" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,application/pdf" multiple hidden>
+      <main class="page">
+        <!-- ENTRÉE -->
+        <section id="vue-entree" class="vue active">
+          <div class="deux-zones">
+            <div>
+              <div class="titre-page">
+                <div>
+                  <h1>Nouvelle facture</h1>
+                  <div class="sous-titre">Photographiez ou déposez une facture : elle est lue et classée automatiquement.</div>
+                </div>
+              </div>
 
-      <div id="zoneDepot" class="zone-depot" tabindex="0">
-        <strong>Glissez-déposez vos factures ici</strong>
-        <span>JPG, PNG ou PDF — plusieurs à la fois</span>
-      </div>
+              <div id="bandeauTaxes" class="bandeau ok" style="margin-bottom:12px">
+                <span class="rond">$</span>
+                <div>
+                  <strong>À mettre de côté <span id="rTrimestre"></span> : <span id="rMontant">…</span></strong>
+                  <small id="rEcheance"></small>
+                </div>
+              </div>
+              <div id="rPrecedent" class="bandeau att" style="margin-bottom:12px" hidden>
+                <span class="rond">!</span><div><strong id="rPrecedentTexte"></strong></div>
+              </div>
+              <div id="rCle" class="bandeau err" style="margin-bottom:12px" hidden>
+                <span class="rond">!</span>
+                <div><strong>Clé API Claude non configurée</strong><small>Dans le classeur : menu Factures › Définir la clé API Claude.</small></div>
+              </div>
 
-      <ul id="file" class="file-attente" aria-live="polite"></ul>
+              <div class="carte">
+                <label class="gros-bouton" for="inputPhoto"><span class="ico" aria-hidden="true">📷</span>Prendre une photo</label>
+                <input id="inputPhoto" type="file" accept="image/*" capture="environment" hidden>
 
-      <p class="aide">Vous pouvez aussi déposer les fichiers directement dans le dossier Drive
-        <a id="lienDossier" href="#" target="_blank" rel="noopener">« Factures à traiter »</a> : ils sont lus automatiquement aux 5 minutes.
-        <span id="enAttente"></span></p>
-    </section>
+                <div id="zoneDepot" class="zone-depot" tabindex="0">
+                  <strong>Glissez-déposez vos factures ici</strong>
+                  <span>JPG, PNG ou PDF, plusieurs à la fois</span>
+                </div>
 
-    <!-- À VÉRIFIER -->
-    <section id="vue-verifier" class="vue">
-      <div id="listeVerifier"></div>
-    </section>
+                <label class="btn" for="inputFichiers" style="width:100%">Choisir un fichier</label>
+                <input id="inputFichiers" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,application/pdf" multiple hidden>
 
-    <!-- REVENU -->
-    <section id="vue-revenu" class="vue">
-      <form id="formRevenu" class="carte formulaire" autocomplete="off">
-        <h2>Nouveau revenu</h2>
-        <label>Date<input name="date" type="date" required></label>
-        <label>Client<input name="client" type="text" required></label>
-        <label>Description<input name="description" type="text"></label>
-        <div class="deux-col">
-          <label>Montant avant taxes<input name="montant" type="text" inputmode="decimal" required placeholder="0,00"></label>
-          <label>N° facture<input name="noFacture" type="text"></label>
-        </div>
-        <label>Taxes facturées
-          <select name="taxes">
-            <option>TPS+TVQ</option>
-            <option>TPS seulement</option>
-            <option>Aucune</option>
-          </select>
-        </label>
-        <p class="apercu" id="apercuRevenu"></p>
-        <button class="bouton-principal" type="submit">Ajouter le revenu</button>
-      </form>
-    </section>
-  </main>
+                <div id="fileAttente" style="margin-top:12px"></div>
 
-  <nav class="onglets" role="tablist">
-    <button class="onglet active" data-vue="ajouter" role="tab" type="button"><span aria-hidden="true">＋</span>Ajouter</button>
-    <button class="onglet" data-vue="verifier" role="tab" type="button"><span aria-hidden="true">✓</span>À vérifier <b id="badge" class="badge" hidden></b></button>
-    <button class="onglet" data-vue="revenu" role="tab" type="button"><span aria-hidden="true">$</span>Revenu</button>
+                <p class="faible" style="font-size:12px;margin:12px 0 0">
+                  Vous pouvez aussi déposer les fichiers dans le dossier Drive
+                  <a data-lien="dossier" href="#" target="_blank" rel="noopener">« Factures à traiter »</a> : ils sont lus aux 5 minutes.
+                  <span id="enAttente"></span>
+                </p>
+              </div>
+            </div>
+
+            <aside>
+              <div class="titre-page" style="margin-bottom:12px"><h2 style="margin:0">Dépenses récentes</h2></div>
+              <div id="listeRecentes"><p class="faible">Chargement…</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section id="vue-dashboard" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>Dashboard</h1>
+              <div class="sous-titre">Année <span id="dAnnee"></span></div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn carre" type="button" id="anneePrec" aria-label="Année précédente">←</button>
+              <button class="btn carre" type="button" id="anneeSuiv" aria-label="Année suivante">→</button>
+              <button class="btn petit" type="button" id="anneeCourante">Aujourd'hui</button>
+            </div>
+          </div>
+          <div id="dashContenu"><p class="faible">Chargement…</p></div>
+        </section>
+
+        <!-- À VÉRIFIER -->
+        <section id="vue-verifier" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>À vérifier</h1>
+              <div class="sous-titre">Factures dont la lecture est incertaine ou dont les montants ne balancent pas.</div>
+            </div>
+          </div>
+          <div id="listeVerifier"></div>
+        </section>
+
+        <!-- REVENUS -->
+        <section id="vue-revenu" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>Nouveau revenu</h1>
+              <div class="sous-titre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
+            </div>
+          </div>
+          <form id="formRevenu" class="carte formulaire" autocomplete="off">
+            <div class="champ">
+              <span class="etiquette">Date</span>
+              <div style="display:flex;gap:8px">
+                <input name="date" type="date" required>
+                <button class="btn" type="button" id="revAujourdhui">Aujourd'hui</button>
+              </div>
+            </div>
+            <label class="champ"><span class="etiquette">Client</span><input name="client" type="text" required></label>
+            <label class="champ"><span class="etiquette">Description <span class="opt">(optionnel)</span></span><input name="description" type="text"></label>
+            <div class="deux-col">
+              <label class="champ"><span class="etiquette">Montant avant taxes</span><input name="montant" type="text" inputmode="decimal" required placeholder="0,00"></label>
+              <label class="champ"><span class="etiquette">N° facture <span class="opt">(optionnel)</span></span><input name="noFacture" type="text"></label>
+            </div>
+            <div class="champ">
+              <span class="etiquette">Taxes facturées</span>
+              <div class="segment" id="segTaxes">
+                <button type="button" class="actif" data-valeur="TPS+TVQ">TPS + TVQ</button>
+                <button type="button" data-valeur="TPS seulement">TPS seulement</button>
+                <button type="button" data-valeur="Aucune">Aucune</button>
+              </div>
+              <input type="hidden" name="taxes" value="TPS+TVQ">
+            </div>
+            <p class="apercu" id="apercuRevenu"></p>
+            <button class="btn-principal" type="submit">Enregistrer le revenu</button>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="onglets">
+    <button class="onglet active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
+    <button class="onglet" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
+    <button class="onglet" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier<b class="badge" data-badge hidden></b></button>
+    <button class="onglet" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
   </nav>
 
   <div id="toast" class="toast" role="status" hidden></div>

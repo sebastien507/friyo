@@ -62,11 +62,6 @@ function num_(v, defaut) {
   return n === null ? defaut : n;
 }
 
-function categorieParNom_(p, nom) {
-  for (let i = 0; i < p.categories.length; i++) if (p.categories[i].nom === nom) return p.categories[i];
-  return null;
-}
-
 // ---------- Dossiers Drive ----------
 
 function dossierParPropriete_(cle, nom) {

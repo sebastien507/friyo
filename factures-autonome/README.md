@@ -17,7 +17,7 @@ App Google Drive / drive.google.com ─┘                                      
 | `src/Traitement.gs` | `traiterNouvellesFactures()` : lecture, contrôle, écriture, renommage, classement |
 | `src/Claude.gs` | Appel de l'API Claude (sorties structurées JSON, repli serveur si refus) |
 | `src/Logique.gs` | Règles de validation (« À vérifier »), testées localement |
-| `src/WebApp.gs`, `Index.html`, `Styles.html`, `App.html` | Application web responsive |
+| `src/WebApp.gs`, `Index.html`, `Styles.html`, `App.html` | Application web responsive, au look de CapScope (mêmes couleurs, police Inter, logo, barre latérale) |
 | `src/Formulaire.gs` | Google Form optionnel pour saisir les revenus |
 | `src/Menu.gs` | Menu « Factures » dans le classeur |
 
@@ -40,10 +40,13 @@ App Google Drive / drive.google.com ─┘                                      
 
 ## Utilisation
 
+L'app reprend la présentation de CapScope : barre latérale sur ordinateur (Entrée, Dashboard, À vérifier, Revenus, liens vers le classeur et le dossier Drive), barre d'onglets en bas sur téléphone. Thème clair ou sombre selon le réglage de l'appareil.
+
 - **Téléphone** : gros bouton *Prendre une photo* (ouvre l'appareil photo) ou *Choisir un fichier*. La photo est réduite à ~2000 px avant l'envoi, puis lue tout de suite : le résultat (✓ OK / ⚠ À vérifier) s'affiche en quelques secondes.
 - **Ordinateur** : glissez plusieurs JPG/PNG/PDF dans la zone de dépôt.
 - **Sans l'app** : déposez le fichier dans le dossier Drive *Factures à traiter* ; il est traité au prochain passage (≤ 5 min). Les photos HEIC sont converties par Drive.
 - **À vérifier** : chaque facture douteuse affiche l'aperçu, la raison et des champs corrigeables. Boutons *Taxes depuis sous-total* / *Taxes incluses dans total*, puis *✓ Valider*.
+- **Dashboard** : revenus, dépenses, déductible et bénéfice de l'année (flèches ← →), graphique entrées vs sorties par mois, TPS + TVQ à remettre par trimestre avec échéances, dépenses par catégorie avec la part déductible, et résumé T2125 / TP-80-V à copier.
 - **Revenu** : formulaire simple (TPS/TVQ calculées). Ou directement dans l'onglet Revenus, ou via un Google Form (*Factures › Créer le formulaire de revenus*).
 
 ### Quand une facture passe « À vérifier »

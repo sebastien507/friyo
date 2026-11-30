@@ -4,7 +4,9 @@
 
   // ---------- Outils ----------
   const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
   const argent = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' });
+  const argentRond = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
   const fmt = (n) => (n === '' || n === null || n === undefined || isNaN(n)) ? '—' : argent.format(Number(n));
   const nombre = (v) => {
     if (v === null || v === undefined) return null;
@@ -13,14 +15,27 @@
   };
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const versChamp = (n) => (n === '' || n === null || n === undefined) ? '' : r2(n).toFixed(2).replace('.', ',');
+  const dateLongue = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m) return 'sans date';
+    return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  // Palette de projets de CapScope (src/lib/colors.ts)
+  const COULEURS = ['#2875E8', '#439D3B', '#E69825', '#D33A3C', '#8B5DCE', '#D14F9C', '#1F9E8E', '#E0722C', '#5B63D6', '#7CA82E', '#1B95B0', '#A84FC7'];
+  const couleurCategorie = (nom) => {
+    const i = ETAT.categories.findIndex((c) => c.nom === nom);
+    return i === -1 ? '#9B9FA5' : COULEURS[i % COULEURS.length];
+  };
 
   /** Crée un élément DOM (le texte est toujours inséré comme texte, jamais comme HTML). */
   function h(tag, attrs, ...enfants) {
-    const el = document.createElement(tag);
+    const svg = ['svg', 'rect', 'line', 'text', 'g', 'title'].includes(tag);
+    const el = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
     Object.entries(attrs || {}).forEach(([k, v]) => {
       if (v === false || v === null || v === undefined) return;
       if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else if (k === 'class') el.className = v;
+      else if (k === 'class') el.setAttribute('class', v);
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
       else el.setAttribute(k, v === true ? '' : v);
     });
     enfants.flat().forEach((c) => { if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c)); });
@@ -43,17 +58,28 @@
   }
 
   let ETAT = { categories: [], tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05 };
+  let vueActive = 'entree';
 
-  // ---------- Onglets ----------
+  // ---------- Navigation ----------
   function afficherVue(nom) {
-    document.querySelectorAll('.vue').forEach((v) => v.classList.toggle('active', v.id === 'vue-' + nom));
-    document.querySelectorAll('.onglet').forEach((o) => o.classList.toggle('active', o.dataset.vue === nom));
+    vueActive = nom;
+    $$('.vue').forEach((v) => v.classList.toggle('active', v.id === 'vue-' + nom));
+    $$('[data-vue]').forEach((o) => o.classList.toggle('active', o.dataset.vue === nom));
     if (nom === 'verifier') chargerAVerifier();
+    if (nom === 'dashboard') chargerDashboard();
     window.scrollTo(0, 0);
   }
-  document.querySelectorAll('.onglet').forEach((o) => o.addEventListener('click', () => afficherVue(o.dataset.vue)));
+  $$('[data-vue]').forEach((o) => o.addEventListener('click', () => afficherVue(o.dataset.vue)));
 
-  // ---------- Résumé ----------
+  function rafraichir() {
+    chargerEtat();
+    chargerRecentes();
+    if (vueActive === 'verifier') chargerAVerifier();
+    if (vueActive === 'dashboard') chargerDashboard();
+  }
+  $('#btnRafraichirMobile').addEventListener('click', rafraichir);
+
+  // ---------- État général ----------
   async function chargerEtat() {
     try {
       ETAT = await serveur('apiEtat');
@@ -69,23 +95,38 @@
       : 'TPS + TVQ nettes à ce jour · échéance ' + ETAT.echeance;
     const prec = $('#rPrecedent');
     prec.hidden = !(ETAT.precedentAPayer && ETAT.montantPrecedent > 0);
-    prec.textContent = ETAT.trimestrePrecedent + ' : ' + fmt(ETAT.montantPrecedent) + ' à remettre au plus tard le ' + ETAT.echeancePrecedente;
+    $('#rPrecedentTexte').textContent = ETAT.trimestrePrecedent + ' : ' + fmt(ETAT.montantPrecedent) + ' à remettre au plus tard le ' + ETAT.echeancePrecedente;
     $('#rCle').hidden = ETAT.cleConfiguree;
     majBadge(ETAT.aVerifier);
-    $('#lienDossier').href = ETAT.urlDossier;
+    $$('[data-lien=dossier]').forEach((a) => { a.href = ETAT.urlDossier; });
+    $$('[data-lien=classeur]').forEach((a) => { a.href = ETAT.urlClasseur; });
     $('#enAttente').textContent = ETAT.enAttente ? ETAT.enAttente + ' fichier(s) en attente.' : '';
   }
 
   function majBadge(n) {
-    const b = $('#badge');
-    b.hidden = !n;
-    b.textContent = n > 99 ? '99+' : String(n);
+    $$('[data-badge]').forEach((b) => {
+      b.hidden = !n;
+      b.textContent = n > 99 ? '99+' : String(n);
+    });
   }
 
-  $('#btnRafraichir').addEventListener('click', () => {
-    chargerEtat();
-    if ($('#vue-verifier').classList.contains('active')) chargerAVerifier();
-  });
+  function puceStatut(statut) {
+    return statut === 'OK' ? h('span', { class: 'puce ok' }, 'OK') : h('span', { class: 'puce att' }, 'À vérifier');
+  }
+
+  // ---------- Dépenses récentes ----------
+  async function chargerRecentes() {
+    const zone = $('#listeRecentes');
+    let liste;
+    try { liste = await serveur('apiRecentes'); } catch (e) { zone.replaceChildren(h('p', { class: 'faible' }, e.message)); return; }
+    if (!liste.length) { zone.replaceChildren(h('p', { class: 'faible' }, 'Aucune dépense pour l\'instant.')); return; }
+    zone.replaceChildren(...liste.map((d) => h('div', { class: 'recente' },
+      h('div', { class: 'haut' },
+        h('span', { class: 'point', style: { background: couleurCategorie(d.categorie) } }),
+        h('span', { class: 'txt' }, d.fournisseur || 'Sans fournisseur'),
+        puceStatut(d.statut)),
+      h('div', { class: 'bas' }, dateLongue(d.date) + ' · ' + fmt(d.total)))));
+  }
 
   // ---------- Envoi de factures ----------
   const TAILLE_MAX_IMAGE = 2000; // px, côté le plus long
@@ -141,18 +182,21 @@
 
   function ajouterFichiers(liste) {
     Array.from(liste || []).forEach((f) => {
-      const etat = h('span', { class: 'etat' }, 'En attente');
-      const li = h('li', {}, h('span', { class: 'nom' }, f.name || 'Photo'), etat);
-      $('#file').prepend(li);
-      file.push({ fichier: f, li, etat });
+      const etat = h('span', { class: 'puce neutre' }, 'En attente');
+      const nom = h('span', { class: 'nom' }, f.name || 'Photo');
+      const ligne = h('div', { class: 'ligne-fichier' }, h('span', { class: 'point', style: { background: 'var(--text-faint)' } }), nom, etat);
+      $('#fileAttente').prepend(ligne);
+      file.push({ fichier: f, ligne, nom, etat });
     });
     traiterFile();
   }
 
   function majEtat(item, texte, classe, detail) {
     item.etat.textContent = texte;
-    item.etat.className = 'etat' + (classe ? ' ' + classe : '');
-    if (detail) item.li.querySelector('.nom').textContent = detail;
+    item.etat.className = 'puce ' + (classe || 'neutre');
+    if (detail) item.nom.textContent = detail;
+    const couleurs = { ok: 'var(--cat-green)', att: 'var(--cat-amber)', err: 'var(--cat-red)' };
+    item.ligne.querySelector('.point').style.background = couleurs[classe] || 'var(--text-faint)';
   }
 
   async function traiterFile() {
@@ -168,19 +212,20 @@
         majEtat(item, 'Lecture…');
         const r = await serveur('apiTraiter', id);
         if (r.enFile) {
-          majEtat(item, 'En file', '', (item.fichier.name || 'Photo') + ' — lue sous 5 min');
+          majEtat(item, 'En file', 'neutre', (item.fichier.name || 'Photo') + ' · lue sous 5 min');
         } else {
           const d = r.depense || {};
           const resume = [d.fournisseur, d.total !== '' ? fmt(d.total) : ''].filter(Boolean).join(' · ');
-          if (r.statut === 'OK') majEtat(item, '✓ OK', 'ok', resume);
-          else majEtat(item, '⚠ À vérifier', 'att', resume || item.fichier.name);
+          if (r.statut === 'OK') majEtat(item, 'OK', 'ok', resume);
+          else majEtat(item, 'À vérifier', 'att', resume || item.fichier.name);
         }
       } catch (e) {
-        majEtat(item, 'Erreur', 'err', (item.fichier.name || 'Photo') + ' — ' + e.message);
+        majEtat(item, 'Erreur', 'err', (item.fichier.name || 'Photo') + ' · ' + e.message);
       }
     }
     envoiEnCours = false;
     chargerEtat();
+    chargerRecentes();
   }
 
   $('#inputPhoto').addEventListener('change', (e) => { ajouterFichiers(e.target.files); e.target.value = ''; });
@@ -192,9 +237,122 @@
   zone.addEventListener('drop', (e) => ajouterFichiers(e.dataTransfer.files));
   zone.addEventListener('click', () => $('#inputFichiers').click());
   zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('#inputFichiers').click(); });
-  // Empêche le navigateur d'ouvrir un fichier lâché à côté de la zone
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
+
+  // ---------- Dashboard ----------
+  let anneeDash = new Date().getFullYear();
+  $('#anneePrec').addEventListener('click', () => { anneeDash--; chargerDashboard(); });
+  $('#anneeSuiv').addEventListener('click', () => { anneeDash++; chargerDashboard(); });
+  $('#anneeCourante').addEventListener('click', () => { anneeDash = new Date().getFullYear(); chargerDashboard(); });
+
+  async function chargerDashboard() {
+    $('#dAnnee').textContent = anneeDash;
+    const zoneD = $('#dashContenu');
+    zoneD.replaceChildren(h('p', { class: 'faible' }, 'Chargement…'));
+    let d;
+    try { d = await serveur('apiDashboard', anneeDash); } catch (e) { zoneD.replaceChildren(h('p', { class: 'faible' }, 'Erreur : ' + e.message)); return; }
+    if (d.annee !== anneeDash) return; // réponse périmée
+    const t = d.totaux;
+
+    const tuile = (etiquette, valeur) => h('div', { class: 'tuile' }, h('div', { class: 'etiquette' }, etiquette), h('div', { class: 'valeur' }, valeur));
+    const bandeau = d.aVerifier
+      ? h('div', { class: 'bandeau att' }, h('span', { class: 'rond' }, '!'),
+          h('div', {}, h('strong', {}, d.aVerifier + ' facture(s) à vérifier'), h('small', {}, 'Les totaux les incluent déjà.')))
+      : h('div', { class: 'bandeau ok' }, h('span', { class: 'rond' }, '✓'),
+          h('div', {}, h('strong', {}, 'Toutes les factures sont vérifiées'), h('small', {}, 'Taxes nettes de l\'année : ' + fmt(t.net))));
+
+    zoneD.replaceChildren(
+      h('div', { class: 'grille-tuiles' },
+        tuile('Revenus (avant taxes)', fmt(t.revenus)),
+        tuile('Dépenses (avant taxes)', fmt(t.depenses)),
+        tuile('Dépenses déductibles', fmt(t.deductible)),
+        tuile('Bénéfice net estimé', fmt(t.benefice)),
+        bandeau),
+      h('div', { class: 'grille-dash' },
+        h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
+          h('div', { class: 'legende' },
+            h('span', {}, h('i', { style: { background: 'var(--cat-green)' } }), 'Entrées (revenus)'),
+            h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Sorties (dépenses)'))),
+        h('div', { class: 'carte' }, h('h2', {}, 'TPS + TVQ à remettre — ' + fmt(t.net)), ...listeTrimestres(d)),
+        h('div', { class: 'carte' }, h('div', { class: 'etiquette', style: { marginBottom: '14px' } }, 'Par catégorie'), ...listeCategories(d))),
+      carteDeclaration(d));
+  }
+
+  function graphiqueMois(mois) {
+    const L = 360, H = 210, g = 36, b = 22, hautMarge = 10;
+    const max = Math.max(1, ...mois.map((m) => Math.max(m.entrees, m.sorties)));
+    const pas = Math.pow(10, Math.floor(Math.log10(max)));
+    const plafond = Math.ceil(max / pas) * pas;
+    const y = (v) => H - b - (v / plafond) * (H - b - hautMarge);
+    const largeurMois = (L - g) / 12;
+    const svg = h('svg', { viewBox: '0 0 ' + L + ' ' + H, role: 'img', 'aria-label': 'Entrées et sorties par mois' });
+    for (let i = 0; i <= 4; i++) {
+      const v = (plafond / 4) * i;
+      svg.append(h('line', { x1: g, x2: L, y1: y(v), y2: y(v), stroke: 'var(--border-soft)' }));
+      svg.append(h('text', { x: g - 6, y: y(v) + 3, 'text-anchor': 'end' }, v >= 1000 ? (v / 1000).toLocaleString('fr-CA', { maximumFractionDigits: 1 }) + ' k' : Math.round(v)));
+    }
+    const noms = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+    mois.forEach((m, i) => {
+      const x = g + i * largeurMois;
+      const bw = largeurMois * 0.32;
+      [[m.entrees, 'var(--cat-green)', x + largeurMois * 0.16], [m.sorties, 'var(--accent)', x + largeurMois * 0.16 + bw + 2]].forEach(([v, c, bx]) => {
+        if (v > 0) svg.append(h('rect', { x: bx, y: y(v), width: bw, height: Math.max(1, y(0) - y(v)), rx: 2, fill: c },
+          h('title', {}, noms[i] + ' : ' + argentRond.format(v))));
+      });
+      svg.append(h('text', { x: x + largeurMois / 2, y: H - 6, 'text-anchor': 'middle' }, noms[i]));
+    });
+    svg.append(h('line', { x1: g, x2: L, y1: y(0), y2: y(0), stroke: 'var(--text-faint)' }));
+    return svg;
+  }
+
+  function listeTrimestres(d) {
+    const aujourdHui = new Date().toISOString().slice(0, 10);
+    return d.trimestres.map((t, i) => {
+      const ech = d.echeances[i];
+      const etat = t.net === 0 && !t.percues && !t.payees ? h('span', { class: 'puce neutre' }, '—')
+        : ech < aujourdHui ? h('span', { class: 'puce neutre' }, 'Échéance passée')
+        : h('span', { class: 'puce att' }, 'Avant le ' + ech);
+      return h('div', { class: 'ligne-liste' },
+        h('div', { class: 'haut' }, h('span', { class: 'nom' }, 'T' + t.q, etat), h('span', { class: 'montant' }, fmt(t.net))),
+        h('small', {}, 'Perçues ' + fmt(t.percues) + ' · CTI/RTI ' + fmt(t.payees)));
+    });
+  }
+
+  function listeCategories(d) {
+    if (!d.categories.length) return [h('p', { class: 'faible' }, 'Aucune dépense cette année.')];
+    return d.categories.map((c) => {
+      const pct = c.total > 0 ? Math.max(0, Math.min(100, Math.round((c.deductible / c.total) * 100))) : 0;
+      const couleur = couleurCategorie(c.nom);
+      return h('div', { class: 'ligne-liste' },
+        h('div', { class: 'haut' }, h('span', { class: 'nom' }, h('span', { class: 'point', style: { background: couleur } }), c.nom), h('span', { class: 'montant' }, fmt(c.total))),
+        h('div', { class: 'barre' }, h('i', { style: { width: pct + '%', background: couleur } })),
+        h('small', {}, pct + ' % déductible · ' + fmt(c.deductible) + (c.t2125 ? ' · ligne ' + c.t2125 : '')));
+    });
+  }
+
+  function carteDeclaration(d) {
+    const parLigne = {};
+    d.categories.forEach((c) => {
+      if (!(c.deductible > 0)) return;
+      const cle = c.t2125 || 'Autre';
+      parLigne[cle] = parLigne[cle] || { montant: 0, noms: [] };
+      parLigne[cle].montant += c.deductible;
+      parLigne[cle].noms.push(c.nom);
+    });
+    const lignes = ['Année ' + d.annee, 'Revenus bruts (avant taxes) : ' + fmt(d.totaux.revenus)];
+    Object.keys(parLigne).sort().forEach((k) => lignes.push('Ligne ' + k + ' – ' + parLigne[k].noms.join(', ') + ' : ' + fmt(parLigne[k].montant)));
+    lignes.push('Total des dépenses déductibles : ' + fmt(d.totaux.deductible));
+    lignes.push('Revenu net estimé : ' + fmt(d.totaux.benefice));
+    const texte = lignes.join('\n');
+    const pre = h('pre', { class: 'texte-copier' }, texte);
+    return h('div', { class: 'carte', style: { marginTop: '12px' } },
+      h('h2', {}, 'À déclarer en dépenses (T2125 / TP-80-V)'), pre,
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try { await navigator.clipboard.writeText(texte); toast('Résumé copié'); }
+        catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Texte sélectionné : copiez-le'); }
+      } }, 'Copier le résumé'));
+  }
 
   // ---------- À vérifier ----------
   async function chargerAVerifier() {
@@ -209,14 +367,15 @@
     }
     majBadge(liste.length);
     if (!liste.length) {
-      conteneur.replaceChildren(h('p', { class: 'vide' }, '🎉 Rien à vérifier.'));
+      conteneur.replaceChildren(h('div', { class: 'bandeau ok' }, h('span', { class: 'rond' }, '✓'), h('div', {}, h('strong', {}, 'Rien à vérifier'), h('small', {}, 'Toutes les factures sont en ordre.'))));
       return;
     }
     conteneur.replaceChildren(...liste.map(carteFacture));
   }
 
   function carteFacture(f) {
-    const champ = (nom, libelle, valeur, opts) => h('label', { class: opts && opts.large ? 'large' : null }, libelle,
+    const champ = (nom, libelle, valeur, opts) => h('label', { class: 'champ' + (opts && opts.large ? ' large' : '') },
+      h('span', { class: 'etiquette' }, libelle),
       h('input', Object.assign({ name: nom, value: valeur }, (opts && opts.attrs) || { type: 'text', inputmode: 'decimal' })));
 
     const options = ETAT.categories.map((c) => h('option', { value: c.nom, selected: c.nom === f.categorie }, c.nom));
@@ -226,9 +385,10 @@
     const ecart = h('p', { class: 'ecart' });
     const form = h('form', { class: 'champs' },
       champ('date', 'Date', f.date, { attrs: { type: 'date' } }),
-      h('label', {}, '% usage affaires', h('input', { name: 'usage', type: 'number', min: 0, max: 100, step: 1, value: Math.round((f.usage === '' ? 1 : f.usage) * 100) })),
+      h('label', { class: 'champ' }, h('span', { class: 'etiquette' }, '% usage affaires'),
+        h('input', { name: 'usage', type: 'number', min: 0, max: 100, step: 1, value: Math.round((f.usage === '' ? 1 : f.usage) * 100) })),
       champ('fournisseur', 'Fournisseur', f.fournisseur, { large: true, attrs: { type: 'text' } }),
-      h('label', { class: 'large' }, 'Catégorie', select),
+      h('label', { class: 'champ large' }, h('span', { class: 'etiquette' }, 'Catégorie'), select),
       champ('sousTotal', 'Sous-total', versChamp(f.sousTotal)),
       champ('total', 'Total', versChamp(f.total)),
       champ('tps', 'TPS', versChamp(f.tps)),
@@ -257,12 +417,12 @@
     });
 
     const set = (nom, n) => { form.elements[nom].value = versChamp(n); };
-    const btnTaxes = h('button', { type: 'button', class: 'bouton-secondaire petit', onclick: () => {
+    const btnTaxes = h('button', { type: 'button', class: 'btn', onclick: () => {
       const st = nombre(form.elements.sousTotal.value) || 0;
       const tps = r2(st * ETAT.tauxTps), tvq = r2(st * ETAT.tauxTvq);
       set('tps', tps); set('tvq', tvq); set('total', st + tps + tvq); majEcart();
     } }, 'Taxes depuis sous-total');
-    const btnDepuisTotal = h('button', { type: 'button', class: 'bouton-secondaire petit', onclick: () => {
+    const btnDepuisTotal = h('button', { type: 'button', class: 'btn', onclick: () => {
       const t = nombre(form.elements.total.value) || 0;
       const st = r2(t / (1 + ETAT.tauxTps + ETAT.tauxTvq));
       const tps = r2(st * ETAT.tauxTps);
@@ -270,7 +430,7 @@
     } }, 'Taxes incluses dans total');
 
     const carte = h('article', { class: 'carte' });
-    const btnValider = h('button', { type: 'button', class: 'bouton-principal', onclick: async () => {
+    const btnValider = h('button', { type: 'button', class: 'btn-principal', onclick: async () => {
       btnValider.disabled = true;
       btnValider.textContent = 'Enregistrement…';
       try {
@@ -280,6 +440,7 @@
         toast('Facture validée');
         if (!$('#listeVerifier').children.length) chargerAVerifier();
         chargerEtat();
+        chargerRecentes();
       } catch (e) {
         toast(e.message);
         btnValider.disabled = false;
@@ -291,8 +452,8 @@
       ? h('a', { href: 'https://drive.google.com/file/d/' + encodeURIComponent(f.fichierId) + '/view', target: '_blank', rel: 'noopener', title: 'Ouvrir la facture' },
           h('img', { class: 'apercu-img', alt: 'Aperçu de la facture', loading: 'lazy',
             src: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.fichierId) + '&sz=w800',
-            onerror: (e) => { e.target.replaceWith(h('span', { class: 'bouton-secondaire petit' }, 'Ouvrir la facture')); } }))
-      : h('span', { class: 'aide' }, 'Saisie manuelle (sans image)');
+            onerror: (e) => { e.target.replaceWith(h('span', { class: 'btn', style: { width: '100%' } }, 'Ouvrir la facture')); } }))
+      : h('span', { class: 'faible' }, 'Saisie manuelle (sans image)');
 
     carte.append(h('div', { class: 'facture' },
       h('div', {}, apercu),
@@ -300,18 +461,26 @@
         f.remarques ? h('p', { class: 'raisons' }, f.remarques) : null,
         form, ecart,
         h('div', { class: 'actions' }, btnTaxes, btnDepuisTotal),
-        h('div', { class: 'actions' }, btnValider))));
+        btnValider)));
     majEcart();
     return carte;
   }
 
-  // ---------- Revenu ----------
+  // ---------- Revenus ----------
   const formRevenu = $('#formRevenu');
   const aujourdhui = () => {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   };
   formRevenu.elements.date.value = aujourdhui();
+  $('#revAujourdhui').addEventListener('click', () => { formRevenu.elements.date.value = aujourdhui(); });
+
+  function choisirTaxes(valeur) {
+    formRevenu.elements.taxes.value = valeur;
+    $$('#segTaxes button').forEach((b) => b.classList.toggle('actif', b.dataset.valeur === valeur));
+    apercuRevenu();
+  }
+  $$('#segTaxes button').forEach((b) => b.addEventListener('click', () => choisirTaxes(b.dataset.valeur)));
 
   function apercuRevenu() {
     const m = nombre(formRevenu.elements.montant.value);
@@ -329,10 +498,10 @@
     btn.disabled = true;
     try {
       await serveur('apiAjouterRevenu', Object.fromEntries(new FormData(formRevenu).entries()));
-      toast('Revenu ajouté');
+      toast('Revenu enregistré');
       formRevenu.reset();
       formRevenu.elements.date.value = aujourdhui();
-      apercuRevenu();
+      choisirTaxes('TPS+TVQ');
       chargerEtat();
     } catch (err) {
       toast(err.message);
@@ -341,6 +510,6 @@
     }
   });
 
-  chargerEtat();
+  chargerEtat().then(chargerRecentes);
 })();
 </script>
