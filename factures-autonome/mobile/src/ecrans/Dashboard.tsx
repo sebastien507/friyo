@@ -1,11 +1,11 @@
 // Dashboard : tuiles, entrées vs sorties par mois, taxes par trimestre, catégories, résumé à copier.
 import React, { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
-import type { Dashboard as Donnees } from '../api';
+import { Alert, Pressable, Share, View } from 'react-native';
+import type { Dashboard as Donnees, ListeVersements } from '../api';
 import { couleurCategorie } from '../Fiche';
-import { argent, MOIS_COURTS, aujourdhuiIso } from '../format';
+import { argent, MOIS_COURTS, aujourdhuiIso, dateLongue, nombre } from '../format';
 import { useTheme } from '../theme';
-import { Bandeau, Barre, Bouton, Carte, Etiquette, LigneListe, Point, Puce, T, TitrePage, Tuile, Tuiles, useApp } from '../ui';
+import { Bandeau, Barre, Bouton, Carte, Champ, Etiquette, LigneListe, Point, Puce, Segment, T, TitrePage, Tuile, Tuiles, useApp } from '../ui';
 
 export function Dashboard() {
   const { appel, etat, version } = useApp();
@@ -122,6 +122,8 @@ function CarteImpots({ d }: { d: Donnees }) {
         <Tuile etiquette="À mettre de côté" valeur={pctTexte(e.pctAMettreDeCote)} />
         {p ? <Tuile etiquette={'Projection fin ' + d.annee} valeur={argent(p.total)} /> : null}
         <Tuile etiquette="Taux marginal" valeur={pctTexte(e.tauxMarginal)} />
+        <Tuile etiquette="Acomptes versés" valeur={argent(e.versements.acompteFed + e.versements.acompteQc)} />
+        <Tuile etiquette={e.versements.reste < 0 ? 'Remboursement' : 'Reste à payer'} valeur={argent(Math.abs(e.versements.reste))} />
       </Tuiles>
       {ligne('Impôt fédéral (après abattement)', e.federal, true)}
       {ligne('Impôt du Québec', e.quebec)}
@@ -140,10 +142,73 @@ function CarteImpots({ d }: { d: Donnees }) {
         </T>
       ) : null}
       {e.acomptesProbables ? <T taille={13} style={{ marginBottom: 6, lineHeight: 19 }}>Des acomptes provisionnels trimestriels seront probablement exigés l'an prochain.</T> : null}
-      <T couleur="textFaint" taille={11} style={{ marginTop: 4 }}>
-        Estimation : sans autres revenus, DPA, crédits autres que le montant de base ni acomptes versés. Validez avec votre comptable.
+      <Versements annee={d.annee} />
+      <T couleur="textFaint" taille={11} style={{ marginTop: 8 }}>
+        Estimation : sans autres revenus, DPA ni crédits autres que le montant de base ; droit REER non vérifié. Validez avec votre comptable.
       </T>
     </Carte>
+  );
+}
+
+const TYPES = ['Acompte fédéral (ARC)', 'Acompte Québec (Revenu Québec)', 'Cotisation REER'] as const;
+type TypeVersement = typeof TYPES[number];
+
+function Versements({ annee }: { annee: number }) {
+  const { appel, toast, rafraichir } = useApp();
+  const [liste, setListe] = useState<ListeVersements | null>(null);
+  const [type, setType] = useState<TypeVersement>(TYPES[0]);
+  const [date, setDate] = useState(aujourdhuiIso());
+  const [montant, setMontant] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+
+  useEffect(() => { appel<ListeVersements>('versements', annee).then(setListe).catch(() => setListe(null)); }, [annee, appel]);
+
+  async function ajouter() {
+    setEnvoi(true);
+    try {
+      setListe(await appel<ListeVersements>('ajouterVersement', { date, type, montant, anneeImpot: annee, note: '' }));
+      setMontant('');
+      toast('Versement enregistré');
+      rafraichir();
+    } catch (e) { toast((e as Error).message); } finally { setEnvoi(false); }
+  }
+
+  function supprimer(v: ListeVersements['liste'][number]) {
+    Alert.alert('Supprimer ce versement ?', v.type + ' · ' + argent(v.montant), [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => {
+        try { setListe(await appel<ListeVersements>('supprimerVersement', { ligne: v.ligne, avant: v })); toast('Versement supprimé'); rafraichir(); }
+        catch (e) { toast((e as Error).message); }
+      } },
+    ]);
+  }
+
+  return (
+    <View style={{ marginTop: 14 }}>
+      <Etiquette style={{ marginBottom: 4 }}>Versements d'impôt et REER {annee}</Etiquette>
+      <T couleur="textFaint" taille={11} style={{ marginBottom: 8 }}>Acomptes versés pour {annee} et REER à déduire pour {annee} (incluant les 60 premiers jours de {annee + 1}). Touchez un versement pour le supprimer.</T>
+      {liste?.liste.map((v, i) => (
+        <Pressable key={v.ligne} onPress={() => supprimer(v)}>
+          <LigneListe premier={i === 0}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Point couleur={v.type === 'Cotisation REER' ? '#8B5DCE' : '#2875E8'} />
+              <T style={{ flex: 1 }} lignes={1}>{v.type}</T>
+              <T poids="gras">{argent(v.montant)}</T>
+            </View>
+            <T taille={11} couleur="textFaint" style={{ marginTop: 2, marginLeft: 16 }}>{dateLongue(v.date)}</T>
+          </LigneListe>
+        </Pressable>
+      ))}
+      <View style={{ marginTop: 10 }}>
+        <Segment<TypeVersement> valeur={type} onChange={setType}
+          options={[{ valeur: TYPES[0], libelle: 'ARC' }, { valeur: TYPES[1], libelle: 'Revenu Québec' }, { valeur: TYPES[2], libelle: 'REER' }]} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <Champ libelle="Date" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" style={{ flex: 1 }} />
+        <Champ libelle="Montant" value={montant} onChangeText={setMontant} keyboardType="decimal-pad" placeholder="0,00" style={{ flex: 1 }} />
+      </View>
+      <Bouton titre={'Ajouter pour ' + annee} onPress={ajouter} chargement={envoi} desactive={!nombre(montant)} />
+    </View>
   );
 }
 

@@ -20,6 +20,7 @@ function installer() {
   configurerKilometrage_(ss); // avant Dépenses : crée la plage nommée KM_ANNEES
   configurerDepenses_(ss);
   configurerRevenus_(ss);
+  configurerVersements_(ss);
   configurerTaxes_(ss);
   configurerDashboard_(ss);
   ordonnerOnglets_(ss);
@@ -37,7 +38,7 @@ function installer() {
 }
 
 function ORDRE_ONGLETS_() {
-  return [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.KM, NOMS.TAXES, NOMS.PARAMS];
+  return [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.KM, NOMS.VERSEMENTS, NOMS.TAXES, NOMS.PARAMS];
 }
 
 function obtenirOuCreerClasseur_() {

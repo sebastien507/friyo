@@ -12,6 +12,7 @@ const NOMS = {
   PARAMS: 'Paramètres',
   DASH: 'Dashboard',
   KM: 'Kilométrage',
+  VERSEMENTS: 'Impôts versés',
 };
 
 const DOSSIERS = {
@@ -64,6 +65,12 @@ const NB_COL_SAISIE_KM = 5;
 const ENTETES_SAISIE_KM = ['Date', 'Destination', 'Motif (client, projet)', 'Km (aller)', 'Aller-retour'];
 const ENTETES_ODOMETRE = ['Année', 'Odomètre début', 'Odomètre fin (ou actuel)'];
 const PLAGE_KM_ANNEES = 'J2:O50';
+
+// ---------- Onglet Impôts versés (acomptes provisionnels et REER) ----------
+const COL_VERS = { DATE: 1, TYPE: 2, MONTANT: 3, ANNEE_IMPOT: 4, NOTE: 5 };
+const NB_COL_VERS = 5;
+const ENTETES_VERS = ['Date', 'Type', 'Montant', 'Année d\'impôt', 'Note'];
+const TYPES_VERSEMENT = { FED: 'Acompte fédéral (ARC)', QC: 'Acompte Québec (Revenu Québec)', REER: 'Cotisation REER' };
 
 // ---------- Onglet Paramètres (valeurs initiales) ----------
 // [clé, valeur, description, format]

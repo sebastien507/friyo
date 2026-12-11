@@ -28,6 +28,7 @@ function installer() {
   configurerKilometrage_(ss); // avant Dépenses : crée la plage nommée KM_ANNEES
   configurerDepenses_(ss);
   configurerRevenus_(ss);
+  configurerVersements_(ss);
   configurerTaxes_(ss);
   configurerDashboard_(ss);
   ordonnerOnglets_(ss);
@@ -45,7 +46,7 @@ function installer() {
 }
 
 function ORDRE_ONGLETS_() {
-  return [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.KM, NOMS.TAXES, NOMS.PARAMS];
+  return [NOMS.DASH, NOMS.DEPENSES, NOMS.REVENUS, NOMS.KM, NOMS.VERSEMENTS, NOMS.TAXES, NOMS.PARAMS];
 }
 
 function obtenirOuCreerClasseur_() {
@@ -474,6 +475,7 @@ const NOMS = {
   PARAMS: 'Paramètres',
   DASH: 'Dashboard',
   KM: 'Kilométrage',
+  VERSEMENTS: 'Impôts versés',
 };
 
 const DOSSIERS = {
@@ -526,6 +528,12 @@ const NB_COL_SAISIE_KM = 5;
 const ENTETES_SAISIE_KM = ['Date', 'Destination', 'Motif (client, projet)', 'Km (aller)', 'Aller-retour'];
 const ENTETES_ODOMETRE = ['Année', 'Odomètre début', 'Odomètre fin (ou actuel)'];
 const PLAGE_KM_ANNEES = 'J2:O50';
+
+// ---------- Onglet Impôts versés (acomptes provisionnels et REER) ----------
+const COL_VERS = { DATE: 1, TYPE: 2, MONTANT: 3, ANNEE_IMPOT: 4, NOTE: 5 };
+const NB_COL_VERS = 5;
+const ENTETES_VERS = ['Date', 'Type', 'Montant', 'Année d\'impôt', 'Note'];
+const TYPES_VERSEMENT = { FED: 'Acompte fédéral (ARC)', QC: 'Acompte Québec (Revenu Québec)', REER: 'Cotisation REER' };
 
 // ---------- Onglet Paramètres (valeurs initiales) ----------
 // [clé, valeur, description, format]
@@ -888,12 +896,13 @@ function calculerImpots_(revenuNet, f, reductionImposable) {
   const quebec = Math.max(0, impotParPaliers_(imposable, f.qcPaliers, f.qcTaux) - (f.qcMontantPersonnel + creditCotisations) * f.qcTaux[0]);
   const fss = r * (f.fssTaux || 0);
 
-  const impots = federal + quebec + fss;
+  // Total = somme des parties arrondies, pour que les montants affichés s'additionnent exactement.
+  const p = { federal: arrondir2_(federal), quebec: arrondir2_(quebec), fss: arrondir2_(fss), rrq: arrondir2_(rrq), rqap: arrondir2_(rqap) };
+  const impots = arrondir2_(p.federal + p.quebec + p.fss);
   return {
     revenuNet: arrondir2_(r), imposable: arrondir2_(imposable),
-    federal: arrondir2_(federal), quebec: arrondir2_(quebec), fss: arrondir2_(fss),
-    rrq: arrondir2_(rrq), rqap: arrondir2_(rqap),
-    impots: arrondir2_(impots), total: arrondir2_(impots + rrq + rqap),
+    federal: p.federal, quebec: p.quebec, fss: p.fss, rrq: p.rrq, rqap: p.rqap,
+    impots: impots, total: arrondir2_(impots + p.rrq + p.rqap),
   };
 }
 
@@ -903,15 +912,32 @@ function calculerImpots_(revenuNet, f, reductionImposable) {
  * @param {number} revenuNet
  * @param {number} revenusBruts  Revenus avant taxes (pour le % à mettre de côté).
  */
-function estimerImpots_(revenuNet, revenusBruts, f) {
-  const e = calculerImpots_(revenuNet, f);
-  const total = function (rn, reer) { return calculerImpots_(rn, f, reer).total; };
+function estimerImpots_(revenuNet, revenusBruts, f, versements) {
+  const v = versements || { reer: 0, acompteFed: 0, acompteQc: 0 };
+  const reer = Math.max(0, Number(v.reer) || 0);
+  const e = calculerImpots_(revenuNet, f, reer);
+  const total = function (rn, plusReer) { return calculerImpots_(rn, f, reer + (plusReer || 0)).total; };
   const r = e.revenuNet;
 
   // Taux marginal combiné (impôts + cotisations) sur les 100 prochains dollars.
   const marginal = (total(r + 100) - e.total) / 100;
   const economieDepense1000 = arrondir2_(e.total - total(Math.max(0, r - 1000)));
   const economieReer1000 = arrondir2_(e.total - total(r, Math.min(1000, e.imposable)));
+
+  // Ce qui est dû à chaque gouvernement, moins les acomptes déjà versés.
+  // Revenu Québec perçoit l'impôt du Québec, le RRQ, le RQAP et le FSS ; l'ARC, l'impôt fédéral.
+  const duFed = e.federal;
+  const duQc = e.quebec + e.rrq + e.rqap + e.fss;
+  const acompteFed = Math.max(0, Number(v.acompteFed) || 0);
+  const acompteQc = Math.max(0, Number(v.acompteQc) || 0);
+  e.versements = {
+    reer: arrondir2_(reer),
+    acompteFed: arrondir2_(acompteFed),
+    acompteQc: arrondir2_(acompteQc),
+    resteFed: arrondir2_(duFed - acompteFed),
+    resteQc: arrondir2_(duQc - acompteQc),
+    reste: arrondir2_(duFed + duQc - acompteFed - acompteQc),
+  };
 
   // Palier inférieur le plus proche (fédéral ou Québec) sous le revenu imposable.
   const seuils = f.fedPaliers.concat(f.qcPaliers).filter(function (s) { return s < e.imposable; });
@@ -1686,13 +1712,14 @@ function apiDashboard(annee) {
 
 /** Ajoute l'estimation d'impôt à ce jour et, pour l'année en cours, une projection à la fin de l'année. */
 function ajouterImpots_(res, fiscal, maintenant) {
-  res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal);
+  const v = totauxVersements_(lireVersements_(), res.annee);
+  res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal, v);
   res.impots.anneeParametres = fiscal.annee;
   if (res.annee === maintenant.getFullYear()) {
     const debut = new Date(res.annee, 0, 1);
     const fraction = (maintenant - debut) / (new Date(res.annee + 1, 0, 1) - debut);
     if (fraction >= 0.2 && fraction < 0.98) {
-      res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal);
+      res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal, v);
       res.impotsProjection.fraction = Math.round(fraction * 100) / 100;
     }
   }
@@ -1933,6 +1960,121 @@ function afficher_(msg) {
   try { SpreadsheetApp.getUi().alert(msg); } catch (e) { console.log(msg); }
 }
 
+// ======================================================== Versements.gs
+
+/**
+ * Versements d'impôt : acomptes provisionnels (ARC, Revenu Québec) et cotisations REER.
+ * Onglet « Impôts versés », créé au premier usage. Une ligne par versement.
+ */
+
+function feuilleVersements_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(NOMS.VERSEMENTS);
+  if (!sh) {
+    sh = ss.insertSheet(NOMS.VERSEMENTS);
+    configurerVersements_(ss);
+  }
+  return sh;
+}
+
+function configurerVersements_(ss) {
+  const sh = ss.getSheetByName(NOMS.VERSEMENTS) || ss.insertSheet(NOMS.VERSEMENTS);
+  sh.getRange(1, 1, 1, NB_COL_VERS).setValues([ENTETES_VERS]);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, NB_COL_VERS).setFontWeight('bold').setBackground('#E8EEF7');
+  sh.getRange('A2:A').setNumberFormat('yyyy-mm-dd').setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build());
+  sh.getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList([TYPES_VERSEMENT.FED, TYPES_VERSEMENT.QC, TYPES_VERSEMENT.REER], true).setAllowInvalid(false).build());
+  sh.getRange('C2:C').setNumberFormat('#,##0.00" $"');
+  sh.getRange('D2:D').setNumberFormat('0');
+  sh.setColumnWidth(1, 95); sh.setColumnWidth(2, 220); sh.setColumnWidth(3, 110); sh.setColumnWidth(4, 110); sh.setColumnWidth(5, 280);
+}
+
+function lireVersements_() {
+  const ss = ss_();
+  const sh = ss.getSheetByName(NOMS.VERSEMENTS);
+  if (!sh) return [];
+  const n = prochaineLigne_(sh) - 2;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, NB_COL_VERS).getValues().map(function (v, i) {
+    const date = v[COL_VERS.DATE - 1];
+    const annee = Number(v[COL_VERS.ANNEE_IMPOT - 1]) || (estDate_(date) ? date.getFullYear() : 0);
+    return {
+      ligne: i + 2,
+      date: formaterDate_(date),
+      type: String(v[COL_VERS.TYPE - 1] || ''),
+      montant: arrondir2_(v[COL_VERS.MONTANT - 1]),
+      anneeImpot: annee,
+      note: String(v[COL_VERS.NOTE - 1] || ''),
+    };
+  });
+}
+
+function totauxVersements_(liste, annee) {
+  const t = { reer: 0, acompteFed: 0, acompteQc: 0 };
+  liste.forEach(function (v) {
+    if (v.anneeImpot !== annee) return;
+    if (v.type === TYPES_VERSEMENT.REER) t.reer += v.montant;
+    else if (v.type === TYPES_VERSEMENT.FED) t.acompteFed += v.montant;
+    else if (v.type === TYPES_VERSEMENT.QC) t.acompteQc += v.montant;
+  });
+  Object.keys(t).forEach(function (k) { t[k] = arrondir2_(t[k]); });
+  return t;
+}
+
+/** Versements rattachés à une année d'impôt, les plus récents en premier. */
+function apiVersements(annee) {
+  verifierAcces_();
+  annee = Number(annee) || new Date().getFullYear();
+  const tous = lireVersements_();
+  return {
+    annee: annee,
+    liste: tous.filter(function (v) { return v.anneeImpot === annee; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.ligne - a.ligne; }),
+    totaux: totauxVersements_(tous, annee),
+    types: [TYPES_VERSEMENT.FED, TYPES_VERSEMENT.QC, TYPES_VERSEMENT.REER],
+  };
+}
+
+/** d = { date, type, montant, anneeImpot, note } */
+function apiAjouterVersement(d) {
+  verifierAcces_();
+  const date = parseDateIso_(d.date);
+  if (!date) throw new Error('Date invalide');
+  const montant = versNombre_(d.montant);
+  if (montant === null || montant <= 0) throw new Error('Montant invalide');
+  const types = [TYPES_VERSEMENT.FED, TYPES_VERSEMENT.QC, TYPES_VERSEMENT.REER];
+  if (types.indexOf(d.type) === -1) throw new Error('Type de versement inconnu');
+  const annee = Number(d.anneeImpot) || date.getFullYear();
+  if (annee < date.getFullYear() - 1 || annee > date.getFullYear()) throw new Error('Année d\'impôt invalide pour cette date');
+  const sh = feuilleVersements_();
+  sh.getRange(prochaineLigne_(sh), 1, 1, NB_COL_VERS).setValues([[date, d.type, arrondir2_(montant), annee, String(d.note || '').trim()]]);
+  return apiVersements(annee);
+}
+
+/** d = { ligne, avant: { date, type, montant } } */
+function apiSupprimerVersement(d) {
+  verifierAcces_();
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
+  let annee;
+  try {
+    const sh = feuilleVersements_();
+    const no = Number(d.ligne);
+    if (!(no >= 2) || no > sh.getLastRow()) throw new Error('Versement introuvable : rechargez la liste.');
+    const v = sh.getRange(no, 1, 1, NB_COL_VERS).getValues()[0];
+    const a = d.avant || {};
+    if (formaterDate_(v[0]) !== a.date || String(v[1]) !== a.type || arrondir2_(v[2]) !== arrondir2_(a.montant)) {
+      throw new Error('Ce versement a été modifié ailleurs : rechargez la liste.');
+    }
+    annee = Number(v[COL_VERS.ANNEE_IMPOT - 1]) || new Date().getFullYear();
+    sh.deleteRow(no);
+  } finally {
+    verrou.releaseLock();
+  }
+  return apiVersements(annee);
+}
+
 // ======================================================== Mobile.gs
 
 /**
@@ -1987,6 +2129,9 @@ function actionsMobile_() {
     revenus: apiRevenus,
     modifierRevenu: apiModifierRevenu,
     supprimerRevenu: apiSupprimerRevenu,
+    versements: apiVersements,
+    ajouterVersement: apiAjouterVersement,
+    supprimerVersement: apiSupprimerVersement,
     kilometrage: apiKilometrage,
     ajouterTrajet: apiAjouterTrajet,
     odometre: apiOdometre,

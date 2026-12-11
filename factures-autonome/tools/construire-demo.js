@@ -85,6 +85,13 @@ ${lire('Logique.gs')}
     return { de, aff, o, pct: pctUsageVehicule_(aff, o.debut, o.fin) };
   };
 
+  const VERSEMENTS = [
+    { ligne: 2, date: annee + '-06-15', type: 'Acompte fédéral (ARC)', montant: 900, anneeImpot: annee, note: 'acompte du 15 juin' },
+    { ligne: 3, date: annee + '-06-15', type: 'Acompte Québec (Revenu Québec)', montant: 1800, anneeImpot: annee, note: 'acompte du 15 juin' },
+    { ligne: 4, date: annee + '-09-15', type: 'Acompte fédéral (ARC)', montant: 900, anneeImpot: annee, note: 'acompte du 15 septembre' },
+    { ligne: 5, date: annee + '-09-15', type: 'Acompte Québec (Revenu Québec)', montant: 1800, anneeImpot: annee, note: 'acompte du 15 septembre' },
+    { ligne: 6, date: annee + '-02-20', type: 'Cotisation REER', montant: 3000, anneeImpot: annee, note: '' },
+  ].filter((v) => v.date <= aaaaMmJj_(auj));
   const LECTURES = [
     { fournisseur: 'Bureau en Gros', categorie: 'Fournitures et frais de bureau', st: 39.99 },
     { fournisseur: 'Tim Hortons', categorie: 'Repas et représentation', st: 18.4, verifier: 'Lecture incertaine (confiance 58 %)' },
@@ -124,11 +131,12 @@ ${lire('Logique.gs')}
       const fiscal = { annee: 2026, fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
     qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,
     rrqTauxSupp2: 0.08, rrqExemption: 3500, rrqMga: 74600, rrqMsga: 85000, rqapTaux: 0.00764, rqapMax: 103000, fssTaux: 0 };
-      res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal);
+      const vt = API.apiVersements(a).totaux;
+      res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal, vt);
       res.impots.anneeParametres = 2026;
       if (Number(a) === annee) {
         const fraction = (auj - new Date(annee, 0, 1)) / (new Date(annee + 1, 0, 1) - new Date(annee, 0, 1));
-        if (fraction >= 0.2 && fraction < 0.98) res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal);
+        if (fraction >= 0.2 && fraction < 0.98) res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal, vt);
       }
       return res;
     },
@@ -158,6 +166,28 @@ ${lire('Logique.gs')}
       Object.assign(d, { date, fournisseur: v.fournisseur, categorie: v.categorie, sousTotal: v.sousTotal, tps: v.tps, tvq: v.tvq,
         total: v.total, usage: v.usage, statut: STATUT.OK, remarques: 'Vérifié' });
       return { restantes: DEPENSES.filter((x) => x.statut === STATUT.VERIFIER).length };
+    },
+    apiVersements(a) {
+      a = Number(a);
+      const liste = VERSEMENTS.filter((v) => v.anneeImpot === a).map((v) => ({ ...v })).sort((x, y) => (x.date < y.date ? 1 : -1));
+      const t = { reer: 0, acompteFed: 0, acompteQc: 0 };
+      liste.forEach((v) => { if (v.type === 'Cotisation REER') t.reer += v.montant; else if (v.type.startsWith('Acompte fédéral')) t.acompteFed += v.montant; else t.acompteQc += v.montant; });
+      return { annee: a, liste, totaux: t, types: ['Acompte fédéral (ARC)', 'Acompte Québec (Revenu Québec)', 'Cotisation REER'] };
+    },
+    apiAjouterVersement(v) {
+      const date = parseDateIso_(v.date);
+      const montant = versNombre_(v.montant);
+      if (!date) throw new Error('Date invalide');
+      if (!(montant > 0)) throw new Error('Montant invalide');
+      VERSEMENTS.push({ ligne: VERSEMENTS.length + 2, date: iso(date), type: v.type, montant: arrondir2_(montant), anneeImpot: Number(v.anneeImpot) || date.getFullYear(), note: v.note || '' });
+      return API.apiVersements(Number(v.anneeImpot) || date.getFullYear());
+    },
+    apiSupprimerVersement(v) {
+      const i = VERSEMENTS.findIndex((x) => x.ligne === Number(v.ligne));
+      if (i === -1) throw new Error('Versement introuvable');
+      const a = VERSEMENTS[i].anneeImpot;
+      VERSEMENTS.splice(i, 1);
+      return API.apiVersements(a);
     },
     apiRevenus(a) {
       a = Number(a);

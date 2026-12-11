@@ -382,17 +382,76 @@
         tuile('Total à ce jour', fmt(e.total), 'impôts + RRQ + RQAP'),
         tuile('À mettre de côté', pctTexte(e.pctAMettreDeCote), 'de chaque paiement reçu (avant taxes)'),
         p ? tuile('Projection fin ' + d.annee, fmt(p.total), 'si le rythme actuel se maintient') : null,
-        tuile('Taux moyen', pctTexte(e.tauxMoyen), 'du profit net')),
+        tuile('Acomptes versés', fmt(e.versements.acompteFed + e.versements.acompteQc), 'ARC ' + fmt(e.versements.acompteFed) + ' · RQ ' + fmt(e.versements.acompteQc)),
+        tuile(e.versements.reste < 0 ? 'Remboursement prévu' : 'Reste à payer', fmt(Math.abs(e.versements.reste)),
+          'ARC ' + fmt(e.versements.resteFed) + ' · RQ ' + fmt(e.versements.resteQc) + (p ? ' (à ce jour)' : ''))),
       h('div', { class: 'grille-dash', style: { gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' } },
         h('div', {},
           ligne('Impôt fédéral (après abattement du Québec)', e.federal),
           ligne('Impôt du Québec', e.quebec),
           ligne('RRQ (parts employé + employeur)', e.rrq),
           ligne('RQAP', e.rqap),
-          e.fss ? ligne('Cotisation santé (FSS)', e.fss) : null),
+          e.fss ? ligne('Cotisation santé (FSS)', e.fss) : null,
+          h('p', { class: 'faible', style: { fontSize: '12px', margin: '8px 0 0' } },
+            'Taux moyen : ' + pctTexte(e.tauxMoyen) + ' du profit net.' +
+            (e.versements.reer ? ' REER de ' + fmt(e.versements.reer) + ' déduit du revenu imposable ' + d.annee + '.' : ''))),
         h('div', { style: { fontSize: '13px' } }, h('div', { class: 'etiquette', style: { marginBottom: '8px' } }, 'Pour réduire vos impôts'), ...conseils)),
+      zoneVersements(d.annee),
       h('p', { class: 'faible', style: { fontSize: '11px', margin: '12px 0 0' } },
-        'Estimation seulement : ne tient pas compte de vos autres revenus, de la DPA (équipement), des crédits personnels autres que le montant de base, ni des acomptes déjà versés. Validez avec votre comptable.'));
+        'Estimation seulement : ne tient pas compte de vos autres revenus, de la DPA (équipement), ni des crédits personnels autres que le montant de base. Votre droit de cotisation REER n\'est pas vérifié. Validez avec votre comptable.'));
+  }
+
+  // ---------- Versements d'impôt (acomptes) et REER ----------
+  function zoneVersements(annee) {
+    const liste = h('div', {}, h('p', { class: 'faible' }, 'Chargement…'));
+    const type = h('select', { name: 'type' },
+      h('option', { value: 'Acompte fédéral (ARC)' }, 'Acompte fédéral (ARC)'),
+      h('option', { value: 'Acompte Québec (Revenu Québec)' }, 'Acompte Québec (Revenu Québec)'),
+      h('option', { value: 'Cotisation REER' }, 'Cotisation REER'));
+    const form = h('form', { class: 'champs', style: { marginTop: '10px' } },
+      h('label', { class: 'champ' }, h('span', { class: 'etiquette' }, 'Date du versement'), h('input', { name: 'date', type: 'date', value: aujourdhuiIso(), required: true })),
+      h('label', { class: 'champ' }, h('span', { class: 'etiquette' }, 'Montant'), h('input', { name: 'montant', type: 'text', inputmode: 'decimal', placeholder: '0,00', required: true })),
+      h('label', { class: 'champ large' }, h('span', { class: 'etiquette' }, 'Type'), type),
+      h('label', { class: 'champ large' }, h('span', { class: 'etiquette' }, 'Note ', h('span', { class: 'opt' }, '(optionnel)')),
+        h('input', { name: 'note', type: 'text', placeholder: 'Ex. acompte du 15 septembre' })),
+      h('button', { class: 'btn-principal large', type: 'submit' }, 'Ajouter pour ' + annee));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const v = Object.fromEntries(new FormData(form).entries());
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      try {
+        await serveur('apiAjouterVersement', Object.assign(v, { anneeImpot: annee }));
+        toast('Versement enregistré');
+        chargerDashboard();
+      } catch (e) {
+        toast(e.message);
+        btn.disabled = false;
+      }
+    });
+    serveur('apiVersements', annee).then((r) => {
+      if (!r.liste.length) { liste.replaceChildren(h('p', { class: 'faible', style: { fontSize: '12px' } }, 'Aucun versement pour ' + annee + '.')); return; }
+      liste.replaceChildren(...r.liste.map((v, i) => {
+        const suppr = h('button', { class: 'btn petit btn-danger', type: 'button' }, 'Supprimer');
+        let arme = false;
+        suppr.addEventListener('click', async () => {
+          if (!arme) { arme = true; suppr.classList.add('confirmer'); suppr.textContent = 'Confirmer'; setTimeout(() => { arme = false; suppr.classList.remove('confirmer'); suppr.textContent = 'Supprimer'; }, 4000); return; }
+          try { await serveur('apiSupprimerVersement', { ligne: v.ligne, avant: v }); toast('Versement supprimé'); chargerDashboard(); } catch (e) { toast(e.message); }
+        });
+        return h('div', { class: 'ligne-liste', style: i ? null : { borderTop: '0' } },
+          h('div', { class: 'haut', style: { marginBottom: 0, alignItems: 'center' } },
+            h('span', { class: 'nom', style: { fontWeight: 500 } },
+              h('span', { class: 'point', style: { background: v.type === 'Cotisation REER' ? 'var(--cat-purple)' : 'var(--accent)' } }), v.type),
+            h('span', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, h('span', { class: 'montant' }, fmt(v.montant)), suppr)),
+          h('small', {}, dateLongue(v.date) + (v.note ? ' · ' + v.note : '')));
+      }));
+    }).catch((e) => liste.replaceChildren(h('p', { class: 'faible' }, 'Erreur : ' + e.message)));
+    return h('div', { style: { marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border-soft)' } },
+      h('div', { class: 'etiquette', style: { marginBottom: '4px' } }, 'Versements d\'impôt et REER ' + annee),
+      h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 8px' } },
+        'Acomptes provisionnels versés pour ' + annee + ', et cotisations REER à déduire pour ' + annee +
+        ' (incluant celles des 60 premiers jours de ' + (annee + 1) + ').'),
+      liste, form);
   }
 
   function carteDeclaration(d) {

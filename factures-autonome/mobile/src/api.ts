@@ -71,7 +71,10 @@ export type Impots = {
   revenuNet: number; federal: number; quebec: number; fss: number; rrq: number; rqap: number; impots: number; total: number;
   tauxMarginal: number; tauxMoyen: number; pctAMettreDeCote: number; economieDepense1000: number; economieReer1000: number;
   palier: { seuil: number; ecart: number } | null; acomptesProbables: boolean; anneeParametres?: number;
+  versements: { reer: number; acompteFed: number; acompteQc: number; resteFed: number; resteQc: number; reste: number };
 };
+export type Versement = { ligne: number; date: string; type: string; montant: number; anneeImpot: number; note: string };
+export type ListeVersements = { annee: number; liste: Versement[]; totaux: { reer: number; acompteFed: number; acompteQc: number }; types: string[] };
 export type Revenu = {
   ligne: number; date: string; client: string; description: string; montant: number;
   taxes: 'TPS+TVQ' | 'TPS seulement' | 'Aucune'; noFacture: string; tps: number; tvq: number; total: number;

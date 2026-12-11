@@ -287,12 +287,13 @@ function calculerImpots_(revenuNet, f, reductionImposable) {
   const quebec = Math.max(0, impotParPaliers_(imposable, f.qcPaliers, f.qcTaux) - (f.qcMontantPersonnel + creditCotisations) * f.qcTaux[0]);
   const fss = r * (f.fssTaux || 0);
 
-  const impots = federal + quebec + fss;
+  // Total = somme des parties arrondies, pour que les montants affichés s'additionnent exactement.
+  const p = { federal: arrondir2_(federal), quebec: arrondir2_(quebec), fss: arrondir2_(fss), rrq: arrondir2_(rrq), rqap: arrondir2_(rqap) };
+  const impots = arrondir2_(p.federal + p.quebec + p.fss);
   return {
     revenuNet: arrondir2_(r), imposable: arrondir2_(imposable),
-    federal: arrondir2_(federal), quebec: arrondir2_(quebec), fss: arrondir2_(fss),
-    rrq: arrondir2_(rrq), rqap: arrondir2_(rqap),
-    impots: arrondir2_(impots), total: arrondir2_(impots + rrq + rqap),
+    federal: p.federal, quebec: p.quebec, fss: p.fss, rrq: p.rrq, rqap: p.rqap,
+    impots: impots, total: arrondir2_(impots + p.rrq + p.rqap),
   };
 }
 
@@ -302,15 +303,32 @@ function calculerImpots_(revenuNet, f, reductionImposable) {
  * @param {number} revenuNet
  * @param {number} revenusBruts  Revenus avant taxes (pour le % à mettre de côté).
  */
-function estimerImpots_(revenuNet, revenusBruts, f) {
-  const e = calculerImpots_(revenuNet, f);
-  const total = function (rn, reer) { return calculerImpots_(rn, f, reer).total; };
+function estimerImpots_(revenuNet, revenusBruts, f, versements) {
+  const v = versements || { reer: 0, acompteFed: 0, acompteQc: 0 };
+  const reer = Math.max(0, Number(v.reer) || 0);
+  const e = calculerImpots_(revenuNet, f, reer);
+  const total = function (rn, plusReer) { return calculerImpots_(rn, f, reer + (plusReer || 0)).total; };
   const r = e.revenuNet;
 
   // Taux marginal combiné (impôts + cotisations) sur les 100 prochains dollars.
   const marginal = (total(r + 100) - e.total) / 100;
   const economieDepense1000 = arrondir2_(e.total - total(Math.max(0, r - 1000)));
   const economieReer1000 = arrondir2_(e.total - total(r, Math.min(1000, e.imposable)));
+
+  // Ce qui est dû à chaque gouvernement, moins les acomptes déjà versés.
+  // Revenu Québec perçoit l'impôt du Québec, le RRQ, le RQAP et le FSS ; l'ARC, l'impôt fédéral.
+  const duFed = e.federal;
+  const duQc = e.quebec + e.rrq + e.rqap + e.fss;
+  const acompteFed = Math.max(0, Number(v.acompteFed) || 0);
+  const acompteQc = Math.max(0, Number(v.acompteQc) || 0);
+  e.versements = {
+    reer: arrondir2_(reer),
+    acompteFed: arrondir2_(acompteFed),
+    acompteQc: arrondir2_(acompteQc),
+    resteFed: arrondir2_(duFed - acompteFed),
+    resteQc: arrondir2_(duQc - acompteQc),
+    reste: arrondir2_(duFed + duQc - acompteFed - acompteQc),
+  };
 
   // Palier inférieur le plus proche (fédéral ou Québec) sous le revenu imposable.
   const seuils = f.fedPaliers.concat(f.qcPaliers).filter(function (s) { return s < e.imposable; });

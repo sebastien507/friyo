@@ -28,6 +28,7 @@ const REVENUS = [D(1, 30), D(3, 15), D(4, 30), D(6, 30), D(8, 31), D(10, 15), D(
 const TRAJETS = [{ date: '2026-11-20', destination: 'Taktik Manufacturing, Laval', motif: 'Suivi', km: 76, allerRetour: true }];
 const KM = (a) => ({ annee: Number(a), kmAffaires: 2140, odoDebut: 48210, odoFin: 55100, kmTotaux: 6890, pct: 0.3106, nbTrajets: TRAJETS.length,
   mois: Array(12).fill(0), trajets: TRAJETS.slice(), destinations: [{ destination: 'Taktik Manufacturing, Laval', motif: 'Suivi de production', km: 38, allerRetour: true }] });
+const VERS = [{ ligne: 2, date: '2026-09-15', type: 'Acompte Québec (Revenu Québec)', montant: 1800, anneeImpot: 2026, note: '' }];
 const REV = [
   { ligne: 3, date: '2026-11-09', client: 'Taktik', description: 'Dernier paiement', montant: 4875, taxes: 'TPS+TVQ', noFacture: '#0036', tps: 243.75, tvq: 486.28, total: 5605.03 },
   { ligne: 2, date: '2026-10-28', client: 'SAT', description: 'Matériaux', montant: 516.01, taxes: 'Aucune', noFacture: '#0033', tps: 0, tvq: 0, total: 516.01 },
@@ -60,6 +61,9 @@ const API = {
   apiAjouterRevenu: (d) => { window.__revenu = d; return { ok: true }; },
   apiKilometrage: (a) => KM(a),
   apiRevenus: (a) => LISTE_REV(a),
+  apiVersements: (a) => ({ annee: Number(a), liste: VERS.slice(), totaux: { reer: 0, acompteFed: 0, acompteQc: 0 } }),
+  apiAjouterVersement: (d) => { window.__versement = d; VERS.push({ ligne: 9, date: d.date, type: d.type, montant: Number(String(d.montant).replace(',', '.')), anneeImpot: d.anneeImpot, note: d.note }); return {}; },
+  apiSupprimerVersement: (d) => { window.__supprVers = d; return {}; },
   apiModifierRevenu: (d) => { window.__modif = d; const r = REV.find((x) => x.ligne === d.ligne); Object.assign(r, { montant: Number(String(d.montant).replace(',', '.')), client: d.client }); return LISTE_REV(2026); },
   apiSupprimerRevenu: (d) => { window.__suppr = d; REV.splice(REV.findIndex((x) => x.ligne === d.ligne), 1); return LISTE_REV(2026); },
   apiAjouterTrajet: (d) => { window.__trajet = d; TRAJETS.unshift({ date: d.date, destination: d.destination, motif: d.motif, km: kmComptes_(versNombre_(d.km), d.allerRetour), allerRetour: d.allerRetour }); return KM(2026); },
@@ -122,6 +126,16 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   assert.ok((await page.textContent('#dashContenu')).includes('Véhicule'));
   assert.ok((await page.textContent('#dashContenu')).includes('Impôt estimé 2026'));
   assert.ok((await page.textContent('#dashContenu')).includes('non cumulatif'));
+  // Versements d'impôt : liste, puis ajout d'une cotisation REER
+  await page.waitForSelector('text=Acompte Québec (Revenu Québec)');
+  await page.selectOption('#dashContenu select[name=type]', 'Cotisation REER');
+  await page.fill('#dashContenu input[name=montant]', '2500');
+  await page.click('#dashContenu >> text=Ajouter pour 2026');
+  await page.waitForFunction(() => window.__versement);
+  const vers = await page.evaluate(() => window.__versement);
+  assert.strictEqual(vers.type, 'Cotisation REER');
+  assert.strictEqual(vers.anneeImpot, 2026);
+  assert.strictEqual(vers.montant, '2500');
   if (captures) await page.screenshot({ path: path.join(captures, 'mobile-dashboard.png') });
 
   // À vérifier : écart détecté puis corrigé en un clic
@@ -163,7 +177,7 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   // Revenu
   await page.click('.onglet[data-vue=revenu]');
   await page.fill('input[name=client]', 'Client inc.');
-  await page.fill('input[name=montant]', '1000,00');
+  await page.fill('#formRevenu input[name=montant]', '1000,00');
   assert.ok(sansEspaces(await page.textContent('#apercuRevenu')).includes('1149,75'));
   await page.click('#segTaxes button[data-valeur=Aucune]');
   assert.ok(sansEspaces(await page.textContent('#apercuRevenu')).includes('Total1000,00'));
@@ -179,8 +193,8 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   assert.strictEqual(await page.locator('#listeRevenus button.recente').count(), 2);
   await page.click('#listeRevenus button.recente >> nth=0');
   assert.strictEqual(await page.textContent('#revTitre'), 'Modifier le revenu');
-  assert.strictEqual(await page.inputValue('input[name=client]'), 'Taktik');
-  await page.fill('input[name=montant]', '4900,50');
+  assert.strictEqual(await page.inputValue('#formRevenu input[name=client]'), 'Taktik');
+  await page.fill('#formRevenu input[name=montant]', '4900,50');
   if (captures) await page.screenshot({ path: path.join(captures, 'mobile-revenu-edition.png'), fullPage: true });
   await page.click('#revEnregistrer');
   await page.waitForFunction(() => window.__modif);

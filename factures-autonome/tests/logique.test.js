@@ -218,6 +218,16 @@ test('estimation : plausible, croissante, et effet d\'une dépense ou d\'un REER
   assert.strictEqual(a.pctAMettreDeCote, Math.round((a.total / 100000) * 1000) / 1000);
 });
 
+test('versements : le REER réduit l\'impôt, les acomptes réduisent le reste à payer', () => {
+  const sans = L.estimerImpots_(80000, 100000, F2026);
+  const avec = L.estimerImpots_(80000, 100000, F2026, { reer: 5000, acompteFed: 2000, acompteQc: 3000 });
+  assert.ok(avec.impots < sans.impots);
+  assert.strictEqual(avec.rrq, sans.rrq); // le REER ne change pas les cotisations
+  assert.strictEqual(avec.versements.reste, Math.round((avec.total - 5000) * 100) / 100);
+  assert.strictEqual(avec.versements.resteFed, Math.round((avec.federal - 2000) * 100) / 100);
+  assert.strictEqual(sans.versements.reste, sans.total);
+});
+
 test('taxesRevenu_ selon l\'option', () => {
   const p = { tauxTps: 0.05, tauxTvq: 0.09975 };
   assert.strictEqual(L.taxesRevenu_(1000, 'TPS seulement', p).tvq, 0);
