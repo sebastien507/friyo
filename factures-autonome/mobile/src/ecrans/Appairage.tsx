@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appeler, Config, enregistrerConfig, Etat, lireCodeAppairage } from '../api';
 import { useTheme } from '../theme';
-import { Bandeau, Bouton, Carte, Champ, Logo, T } from '../ui';
+import { Bandeau, Bouton, Carte, Champ, Logo, MotOutil, T } from '../ui';
 
 export function Appairage({ onAppaire }: { onAppaire: (c: Config) => void }) {
   const t = useTheme();
@@ -47,7 +47,7 @@ export function Appairage({ onAppaire }: { onAppaire: (c: Config) => void }) {
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: marges.top + 32, paddingBottom: marges.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 28 }}>
           <Logo taille={34} />
-          <T poids="extra" taille={22}>Factures</T>
+          <MotOutil hauteur={34} />
         </View>
         <T poids="extra" taille={26} style={{ marginBottom: 8 }}>Relier l'app à votre classeur</T>
         <T couleur="textMuted" style={{ marginBottom: 20, lineHeight: 20 }}>

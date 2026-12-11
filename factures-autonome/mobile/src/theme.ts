@@ -1,21 +1,30 @@
-// Jetons visuels repris de CapScope (src/index.css), clair et sombre.
+// Jetons Valmo (brand/valmo-tokens.css, Valmo Identity Book p. 24), clair et sombre.
+// Papier = fond, Encre = texte, Craie = bandes et panneaux, Sapin (slot 02) = accent de Valmo Balance.
+// Teintes intermédiaires = mélanges de ces jetons. Couleurs d'état : non définies par le livre (p. 16) → inchangées.
 import { useColorScheme } from 'react-native';
 
+export const valmo = {
+  encre: '#15171C', papier: '#F4F1EA', craie: '#E6E1D5', graphite: '#5C5F66', brume: '#A9A79F',
+  lac: '#2E55C9', sapin: '#1C6B4F', ambre: '#9E620C', prune: '#694AA3',
+  fleuve: '#137080', brique: '#B4432A', mousse: '#5E6D26', cerise: '#AD3760',
+};
+
 const clair = {
-  bg: '#F3F5F8',
-  surface: '#FFFFFF',
-  surfaceAlt: '#ECEFF1',
-  sidebar: '#FBFCFD',
-  border: '#DFE1E4',
-  borderSoft: '#E6E8EA',
-  text: '#1A2029',
-  textMuted: '#626975',
-  textFaint: '#9B9FA5',
-  logo: '#245BAB',
-  accent: '#2875E8',
-  accentSoft: '#DFECFF',
-  accentSoftBorder: '#9FBFF2',
-  accentOnSoft: '#063D8B',
+  bg: valmo.papier,
+  surface: '#FAF8F4',
+  surfaceAlt: valmo.craie,
+  sidebar: '#FAF8F4',
+  border: '#DCD7CB',
+  borderSoft: valmo.craie,
+  text: valmo.encre,
+  textMuted: valmo.graphite,
+  textFaint: '#8E8D87',
+  logo: valmo.encre,
+  accent: valmo.sapin,
+  accentSoft: '#DEE4DA',
+  accentSoftBorder: '#A8C2B4',
+  accentOnSoft: '#1A5642',
+  onAccent: valmo.papier,
   green: '#439D3B',
   amber: '#E69825',
   red: '#D33A3C',
@@ -28,25 +37,26 @@ const clair = {
   warnBg: '#FFF3D6',
   warnBorder: '#F2CF85',
   warnText: '#6B4200',
-  banner: '#EEF2F9',
+  banner: valmo.craie,
   rowAlert: '#FFF5F3',
 };
 
 const sombre: typeof clair = {
-  bg: '#0E1217',
-  surface: '#15181E',
-  surfaceAlt: '#1C1F25',
-  sidebar: '#090B0F',
-  border: '#2A2E34',
-  borderSoft: '#25292F',
-  text: '#EDEEF1',
-  textMuted: '#7D8086',
-  textFaint: '#6E7278',
-  logo: '#70A6F5',
-  accent: '#3F8BFF',
-  accentSoft: '#1E2A45',
-  accentSoftBorder: '#2F4E82',
-  accentOnSoft: '#8FB8FF',
+  bg: valmo.encre,
+  surface: '#1E2024',
+  surfaceAlt: '#27282C',
+  sidebar: valmo.encre,
+  border: '#343539',
+  borderSoft: '#2B2D31',
+  text: valmo.papier,
+  textMuted: valmo.brume,
+  textFaint: '#7D7C78',
+  logo: valmo.papier,
+  accent: '#47866E',
+  accentSoft: '#172927',
+  accentSoftBorder: '#184135',
+  accentOnSoft: '#7DA795',
+  onAccent: valmo.papier,
   green: '#57B04F',
   amber: '#E69825',
   red: '#ED5350',
@@ -59,7 +69,7 @@ const sombre: typeof clair = {
   warnBg: '#33291A',
   warnBorder: '#5A4423',
   warnText: '#F5C66B',
-  banner: '#1A1E27',
+  banner: '#27282C',
   rowAlert: '#241A19',
 };
 
@@ -79,4 +89,6 @@ export const police = {
   semi: 'Inter_600SemiBold',
   gras: 'Inter_700Bold',
   extra: 'Inter_800ExtraBold',
+  /** Mot d'outil du logo (« Balance ») : Outfit Light, comme dans la marque produit Valmo. */
+  marque: 'Outfit_300Light',
 };

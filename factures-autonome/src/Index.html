@@ -7,15 +7,15 @@
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="logo" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="246.5 17.6" stroke-dashoffset="-8.8" transform="rotate(-90 50 50)"/>
-      <circle cx="50" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-dasharray="106.8 50.3" transform="rotate(90 50 50)"/>
+    <symbol id="logo" viewBox="-5.5 12.5 305 93">
+      <!-- Mot-symbole Valmo (brand/valmo-wordmark.svg) : plume 11 sur hauteur d'x 50 -->
+      <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M0 50L20 100L44 18"/><path d="M102 75A25 25 0 1 1 52 75A25 25 0 1 1 102 75Z"/><path d="M102 50V100"/><path d="M128 18V100"/><path d="M154 50V100M154 67A17 17 0 0 1 188 67V100M188 67A17 17 0 0 1 222 67V100"/><path d="M294 75A25 25 0 1 1 244 75A25 25 0 1 1 294 75Z"/></g>
     </symbol>
   </svg>
 
   <div class="coquille">
     <aside class="laterale">
-      <div class="logo"><svg width="26" height="26"><use href="#logo"/></svg><span>Factures</span></div>
+      <div class="logo"><span class="valmo-mark"><svg viewBox="-5.5 12.5 305 93" role="img" aria-label="Valmo"><use href="#logo"/></svg><span>Balance</span></span></div>
       <nav class="nav">
         <button class="nav-item active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
         <button class="nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
@@ -32,7 +32,7 @@
 
     <div class="contenu">
       <header class="entete-mobile">
-        <div class="logo"><svg width="24" height="24"><use href="#logo"/></svg><span>Factures</span></div>
+        <div class="logo"><span class="valmo-mark"><svg viewBox="-5.5 12.5 305 93" role="img" aria-label="Valmo"><use href="#logo"/></svg><span>Balance</span></span></div>
         <button id="btnRafraichirMobile" class="btn carre" type="button" aria-label="Rafraîchir">↻</button>
       </header>
 

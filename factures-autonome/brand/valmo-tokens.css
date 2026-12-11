@@ -1,0 +1,29 @@
+/* brand/valmo-tokens.css — transcrit du Valmo Identity Book, édition 01, p. 24 (« For developers »). */
+:root {
+  /* parent */
+  --valmo-encre: #15171C;    --valmo-papier: #F4F1EA;
+  --valmo-craie: #E6E1D5;    --valmo-graphite: #5C5F66;
+  --valmo-brume: #A9A79F;
+  /* tool ring, in release order */
+  --valmo-01-lac: #2E55C9;   --valmo-02-sapin: #1C6B4F;
+  --valmo-03-ambre: #9E620C; --valmo-04-prune: #694AA3;
+  --valmo-05-fleuve: #137080; --valmo-06-brique: #B4432A;
+  --valmo-07-mousse: #5E6D26; --valmo-08-cerise: #AD3760;
+  /* type */
+  --valmo-display: "Outfit", sans-serif;
+  --valmo-text: "Geist", sans-serif;
+  --valmo-figures: "Geist Mono", monospace;
+  --valmo-voice: "Newsreader", serif;
+}
+
+/* The product mark, built live — change the word, never the drawing:
+   <span class="valmo-mark"><img src="brand/valmo-wordmark.svg" alt="Valmo"><span>Balance</span><span class="tag">· Québec</span></span> */
+.valmo-mark { --h: 28px; display: inline-flex; align-items: flex-end; }
+.valmo-mark img { height: var(--h); }
+.valmo-mark span {
+  font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display);
+  margin-left: calc(var(--h) * .40);
+  position: relative; top: calc(var(--h) * .165);
+}
+.valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
+.dark .valmo-mark img { filter: brightness(0) invert(1); }

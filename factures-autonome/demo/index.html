@@ -2,25 +2,57 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@300&display=swap" rel="stylesheet">
 <style>
-  /* Jetons visuels repris de CapScope (src/index.css) */
+  /* brand/valmo-tokens.css — transcrit du Valmo Identity Book, p. 24 */
+  :root {
+    /* parent */
+    --valmo-encre: #15171C;    --valmo-papier: #F4F1EA;
+    --valmo-craie: #E6E1D5;    --valmo-graphite: #5C5F66;
+    --valmo-brume: #A9A79F;
+    /* tool ring, in release order */
+    --valmo-01-lac: #2E55C9;   --valmo-02-sapin: #1C6B4F;
+    --valmo-03-ambre: #9E620C; --valmo-04-prune: #694AA3;
+    --valmo-05-fleuve: #137080; --valmo-06-brique: #B4432A;
+    --valmo-07-mousse: #5E6D26; --valmo-08-cerise: #AD3760;
+    /* type */
+    --valmo-display: "Outfit", sans-serif;
+    --valmo-text: "Geist", sans-serif;
+    --valmo-figures: "Geist Mono", monospace;
+    --valmo-voice: "Newsreader", serif;
+  }
+  .valmo-mark { --h: 28px; display: inline-flex; align-items: flex-end; }
+  .valmo-mark img, .valmo-mark svg { height: var(--h); }
+  .valmo-mark span {
+    font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display);
+    margin-left: calc(var(--h) * .40);
+    position: relative; top: calc(var(--h) * .165);
+  }
+  .valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
+  .dark .valmo-mark img { filter: brightness(0) invert(1); }
+
+  /* Valmo Balance : les rôles de l'interface pointent sur les jetons Valmo.
+     Papier = fond, Encre = texte, Craie = bandes et panneaux, Sapin (slot 02) = accent de l'outil.
+     Les teintes intermédiaires (surface, bordures, accent pâle) sont des mélanges de ces jetons, rien d'autre.
+     Couleurs d'état (ok / attention / erreur) : non définies par le livre (p. 16) → inchangées. */
   :root {
     color-scheme: light;
-    --bg: #F3F5F8;
-    --surface: #ffffff;
-    --surface-alt: #ECEFF1;
-    --sidebar: #FBFCFD;
-    --border: #DFE1E4;
-    --border-soft: #E6E8EA;
-    --text: #1A2029;
-    --text-muted: #626975;
-    --text-faint: #9B9FA5;
-    --logo: #245BAB;
-    --accent: #2875E8;
-    --accent-soft: #DFECFF;
-    --accent-soft-border: #9FBFF2;
-    --accent-on-soft: #063D8B;
+    --bg: var(--valmo-papier);
+    --surface: #FAF8F4;            /* Papier 50 % vers blanc (fenêtre p. 21) */
+    --surface-alt: var(--valmo-craie);
+    --sidebar: #FAF8F4;
+    --border: #DCD7CB;             /* Craie 75 % + Brume 25 % */
+    --border-soft: var(--valmo-craie);
+    --text: var(--valmo-encre);
+    --text-muted: var(--valmo-graphite);
+    --text-faint: #8E8D87;         /* Graphite 50 % + Brume 50 % */
+    --logo: var(--valmo-encre);
+    --accent: var(--valmo-02-sapin);
+    --accent-soft: #DEE4DA;        /* Sapin 10 % sur Papier */
+    --accent-soft-border: #A8C2B4; /* Sapin 35 % sur Papier */
+    --accent-on-soft: #1A5642;     /* Sapin 75 % + Encre 25 % */
+    --on-accent: var(--valmo-papier);
+    --accent-shadow: 28, 107, 79;
     --cat-green: #439D3B;
     --cat-amber: #E69825;
     --cat-red: #D33A3C;
@@ -35,26 +67,27 @@
     --warn-bg: #FFF3D6;
     --warn-border: #F2CF85;
     --warn-text: #6B4200;
-    --banner: #EEF2F9;
+    --banner: var(--valmo-craie);
     --row-alert: #FFF5F3;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --bg: #0E1217;
-      --surface: #15181E;
-      --surface-alt: #1C1F25;
-      --sidebar: #090B0F;
-      --border: #2A2E34;
-      --border-soft: #25292F;
-      --text: #EDEEF1;
-      --text-muted: #7D8086;
-      --text-faint: #6E7278;
-      --logo: #70A6F5;
-      --accent: #3F8BFF;
-      --accent-soft: #1E2A45;
-      --accent-soft-border: #2F4E82;
-      --accent-on-soft: #8FB8FF;
+      --bg: var(--valmo-encre);
+      --surface: #1E2024;            /* Encre 96 % + Papier 4 % */
+      --surface-alt: #27282C;        /* Encre 92 % + Papier 8 % */
+      --sidebar: var(--valmo-encre);
+      --border: #343539;             /* Encre 86 % + Papier 14 % */
+      --border-soft: #2B2D31;        /* Encre 90 % + Papier 10 % */
+      --text: var(--valmo-papier);
+      --text-muted: var(--valmo-brume);
+      --text-faint: #7D7C78;         /* Brume 70 % sur Encre */
+      --logo: var(--valmo-papier);
+      --accent: #47866E;             /* Sapin 80 % + Papier 20 % (lisible sur Encre) */
+      --accent-soft: #172927;        /* Sapin 22 % sur Encre */
+      --accent-soft-border: #184135; /* Sapin 50 % sur Encre */
+      --accent-on-soft: #7DA795;     /* Sapin 55 % + Papier 45 % */
+      --accent-shadow: 28, 107, 79;
       --cat-green: #57B04F;
       --cat-red: #ED5350;
       --alert-bg: #3A1F1C;
@@ -67,7 +100,7 @@
       --warn-bg: #33291A;
       --warn-border: #5A4423;
       --warn-text: #F5C66B;
-      --banner: #1A1E27;
+      --banner: #27282C;
       --row-alert: #241A19;
     }
   }
@@ -94,6 +127,9 @@
   .logo { display: flex; align-items: center; gap: 10px; padding: 20px; }
   .logo svg { color: var(--logo); flex: none; }
   .logo span { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+  .logo .valmo-mark { --h: 24px; height: 26px; align-items: center; }
+  .logo .valmo-mark svg { width: calc(var(--h) * 305 / 93); }
+  .logo .valmo-mark span { font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display); letter-spacing: 0; top: calc(var(--h) * .165 - var(--h) * .10); }
   .nav { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; flex: 1; }
   .nav-sep { height: 1px; background: var(--border-soft); margin: 8px; }
   .nav-item {
@@ -120,6 +156,7 @@
       padding: 14px 16px 0;
     }
     .entete-mobile .logo { padding: 0; }
+    .entete-mobile .logo .valmo-mark { --h: 22px; height: 24px; }
     .onglets {
       display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
       background: var(--sidebar); border-top: 1px solid var(--border-soft);
@@ -181,15 +218,15 @@
   .btn.carre { width: 32px; height: 32px; padding: 0; border-radius: 9px; color: var(--text-muted); }
   .btn-principal {
     display: block; width: 100%; border: 0; border-radius: 12px; padding: 12px 32px;
-    background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
-    box-shadow: 0 6px 16px -6px rgba(40, 117, 232, .55);
+    background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 16px -6px rgba(var(--accent-shadow), .55);
   }
   .btn-principal:hover { opacity: .9; }
   .btn-principal:disabled { opacity: .5; cursor: default; }
 
   .segment { display: inline-flex; background: var(--surface-alt); border-radius: 10px; padding: 3px; font-size: 12px; }
   .segment button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
-  .segment button.actif { background: var(--accent); color: #fff; }
+  .segment button.actif { background: var(--accent); color: var(--on-accent); }
 
   .badge { background: var(--cat-red); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 1px 6px; line-height: 16px; }
   .point { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
@@ -216,8 +253,8 @@
   .gros-bouton {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     width: 100%; min-height: 150px; margin-bottom: 12px; border-radius: 14px;
-    background: var(--accent); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; user-select: none;
-    box-shadow: 0 10px 24px -10px rgba(40, 117, 232, .6);
+    background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700; cursor: pointer; user-select: none;
+    box-shadow: 0 10px 24px -10px rgba(var(--accent-shadow), .6);
   }
   .gros-bouton .ico { font-size: 40px; line-height: 1; }
   .zone-depot {
@@ -1060,15 +1097,15 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
 
 </script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="logo" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="246.5 17.6" stroke-dashoffset="-8.8" transform="rotate(-90 50 50)"/>
-      <circle cx="50" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-dasharray="106.8 50.3" transform="rotate(90 50 50)"/>
+    <symbol id="logo" viewBox="-5.5 12.5 305 93">
+      <!-- Mot-symbole Valmo (brand/valmo-wordmark.svg) : plume 11 sur hauteur d'x 50 -->
+      <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M0 50L20 100L44 18"/><path d="M102 75A25 25 0 1 1 52 75A25 25 0 1 1 102 75Z"/><path d="M102 50V100"/><path d="M128 18V100"/><path d="M154 50V100M154 67A17 17 0 0 1 188 67V100M188 67A17 17 0 0 1 222 67V100"/><path d="M294 75A25 25 0 1 1 244 75A25 25 0 1 1 294 75Z"/></g>
     </symbol>
   </svg>
 
   <div class="coquille">
     <aside class="laterale">
-      <div class="logo"><svg width="26" height="26"><use href="#logo"/></svg><span>Factures</span></div>
+      <div class="logo"><span class="valmo-mark"><svg viewBox="-5.5 12.5 305 93" role="img" aria-label="Valmo"><use href="#logo"/></svg><span>Balance</span></span></div>
       <nav class="nav">
         <button class="nav-item active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
         <button class="nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
@@ -1085,7 +1122,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
 
     <div class="contenu">
       <header class="entete-mobile">
-        <div class="logo"><svg width="24" height="24"><use href="#logo"/></svg><span>Factures</span></div>
+        <div class="logo"><span class="valmo-mark"><svg viewBox="-5.5 12.5 305 93" role="img" aria-label="Valmo"><use href="#logo"/></svg><span>Balance</span></span></div>
         <button id="btnRafraichirMobile" class="btn carre" type="button" aria-label="Rafraîchir">↻</button>
       </header>
 
@@ -1350,7 +1387,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
   const COULEURS = ['#2875E8', '#439D3B', '#E69825', '#D33A3C', '#8B5DCE', '#D14F9C', '#1F9E8E', '#E0722C', '#5B63D6', '#7CA82E', '#1B95B0', '#A84FC7'];
   const couleurCategorie = (nom) => {
     const i = ETAT.categories.findIndex((c) => c.nom === nom);
-    return i === -1 ? '#9B9FA5' : COULEURS[i % COULEURS.length];
+    return i === -1 ? '#8E8D87' : COULEURS[i % COULEURS.length];
   };
 
   /** Crée un élément DOM (le texte est toujours inséré comme texte, jamais comme HTML). */

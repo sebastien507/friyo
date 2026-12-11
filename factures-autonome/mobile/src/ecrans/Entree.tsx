@@ -129,7 +129,7 @@ export function Entree() {
         })}
       >
         <Text style={{ fontSize: 40 }}>📷</Text>
-        <Text style={{ color: '#fff', fontFamily: police.gras, fontSize: 19 }}>Prendre une photo</Text>
+        <Text style={{ color: t.onAccent, fontFamily: police.gras, fontSize: 19 }}>Prendre une photo</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
         <Bouton titre="Photos" onPress={choisirPhotos} style={{ flex: 1 }} />

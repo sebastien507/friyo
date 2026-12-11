@@ -1,9 +1,9 @@
-// Composants visuels au look CapScope : cartes, tuiles, bandeaux, boutons, champs.
+// Composants visuels (habillage Valmo) : cartes, tuiles, bandeaux, boutons, champs.
 import React, { createContext, useContext } from 'react';
 import {
   ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import type { Config, Etat } from './api';
 import { police, Theme, useTheme } from './theme';
 
@@ -58,14 +58,26 @@ export function TitrePage({ titre, sousTitre, droite }: { titre: string; sousTit
 
 // ---------------------------------------------------------------- Logo
 
+/** Mot-symbole Valmo (brand/valmo-wordmark.svg). `taille` = hauteur ; la largeur suit les proportions du dessin. */
 export function Logo({ taille = 26 }: { taille?: number }) {
   const t = useTheme();
   return (
-    <Svg width={taille} height={taille} viewBox="0 0 100 100">
-      <Circle cx={50} cy={50} r={42} fill="none" stroke={t.logo} strokeWidth={7} strokeDasharray="246.5 17.6" strokeDashoffset={-8.8} transform="rotate(-90 50 50)" />
-      <Circle cx={50} cy={50} r={25} fill="none" stroke={t.logo} strokeWidth={13} strokeLinecap="round" strokeDasharray="106.8 50.3" transform="rotate(90 50 50)" />
+    <Svg width={(taille * 305) / 93} height={taille} viewBox="-5.5 12.5 305 93" accessibilityLabel="Valmo">
+      <G fill="none" stroke={t.logo} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M0 50L20 100L44 18" />
+        <Path d="M102 75A25 25 0 1 1 52 75A25 25 0 1 1 102 75Z" />
+        <Path d="M102 50V100" />
+        <Path d="M128 18V100" />
+        <Path d="M154 50V100M154 67A17 17 0 0 1 188 67V100M188 67A17 17 0 0 1 222 67V100" />
+        <Path d="M294 75A25 25 0 1 1 244 75A25 25 0 1 1 294 75Z" />
+      </G>
     </Svg>
   );
+}
+
+/** Mot d'outil de la marque produit (« Valmo Balance ») : Outfit Light à 1,10 × la hauteur du mot-symbole. */
+export function MotOutil({ hauteur, style }: { hauteur: number; style?: StyleProp<TextStyle> }) {
+  return <T style={[{ fontFamily: police.marque, fontSize: hauteur * 1.1, lineHeight: hauteur, transform: [{ translateY: hauteur * 0.165 }] }, style]}>Balance</T>;
 }
 
 // ---------------------------------------------------------------- Conteneurs
@@ -131,8 +143,8 @@ export function Bouton({ titre, onPress, variante = 'secondaire', desactive, cha
         opacity: desactive ? 0.5 : pressed ? 0.85 : 1,
       }, style]}
     >
-      {chargement ? <ActivityIndicator color={principal ? '#fff' : t.accent} /> : null}
-      <Text style={{ color: principal ? '#fff' : variante === 'discret' ? t.textMuted : t.text, fontFamily: principal ? police.gras : police.semi, fontSize: principal ? 16 : 14, textAlign: 'center' }}>
+      {chargement ? <ActivityIndicator color={principal ? t.onAccent : t.accent} /> : null}
+      <Text style={{ color: principal ? t.onAccent : variante === 'discret' ? t.textMuted : t.text, fontFamily: principal ? police.gras : police.semi, fontSize: principal ? 16 : 14, textAlign: 'center' }}>
         {titre}
       </Text>
     </Pressable>
@@ -147,7 +159,7 @@ export function Segment<V extends string>({ options, valeur, onChange }: { optio
         const actif = o.valeur === valeur;
         return (
           <Pressable key={o.valeur} onPress={() => onChange(o.valeur)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: actif ? t.accent : 'transparent' }}>
-            <Text style={{ fontFamily: police.semi, fontSize: 13, color: actif ? '#fff' : t.textMuted }}>{o.libelle}</Text>
+            <Text style={{ fontFamily: police.semi, fontSize: 13, color: actif ? t.onAccent : t.textMuted }}>{o.libelle}</Text>
           </Pressable>
         );
       })}
