@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import type { Config, Etat } from './api';
-import { police, Theme, useTheme } from './theme';
+import { police, Theme, useTheme, valmo } from './theme';
 
 // ---------------------------------------------------------------- Contexte de l'app
 
@@ -152,7 +152,22 @@ export function Tuiles({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>{children}</View>;
 }
 
-export function Bandeau({ type, icone, titre, texte, style }: { type: 'ok' | 'att' | 'err'; icone: string; titre: string; texte?: string; style?: StyleProp<ViewStyle> }) {
+// Pastille Valmo « Véhicule » (brand/valmo-chip-vehicule.svg) : la voiture de la nav en Papier sur tuile Sapin.
+export function PastilleVehicule({ taille = 28 }: { taille?: number }) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 32 32">
+      <Circle cx={16} cy={16} r={16} fill={valmo.sapin} />
+      <G transform="translate(4.36 4.6) scale(0.95)" fill="none" stroke={valmo.papier} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M5 15.5 H3.5 V11 L7 6.5 H14.5 L18 10.5 H19.5 A1.5 1.5 0 0 1 21 12 V15.5 H19" />
+        <Path d="M9 15.5 H15" />
+        <Circle cx={7} cy={15.5} r={2} />
+        <Circle cx={17} cy={15.5} r={2} />
+      </G>
+    </Svg>
+  );
+}
+
+export function Bandeau({ type, icone, titre, texte, style }: { type: 'ok' | 'att' | 'err'; icone: string | React.ReactElement; titre: string; texte?: string; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const c = {
     ok: { bg: t.successBg, bord: t.successBorder, txt: t.successText, rond: t.green },
@@ -161,9 +176,11 @@ export function Bandeau({ type, icone, titre, texte, style }: { type: 'ok' | 'at
   }[type];
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.bg, borderColor: c.bord, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 12 }, style]}>
-      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.rond, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontFamily: police.extra, fontSize: 14 }}>{icone}</Text>
-      </View>
+      {typeof icone === 'string' ? (
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.rond, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontFamily: police.extra, fontSize: 14 }}>{icone}</Text>
+        </View>
+      ) : icone}
       <View style={{ flex: 1 }}>
         <Text style={{ color: c.txt, fontFamily: police.gras, fontSize: 13 }}>{titre}</Text>
         {texte ? <Text style={{ color: c.txt, fontFamily: police.regulier, fontSize: 12, marginTop: 2 }}>{texte}</Text> : null}

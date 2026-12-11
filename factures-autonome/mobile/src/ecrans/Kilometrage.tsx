@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import type { Kilometrage as Donnees } from '../api';
 import { aujourdhuiIso, dateLongue, km, nombre, pct } from '../format';
 import { useTheme } from '../theme';
-import { Bandeau, Bouton, Carte, Champ, Etiquette, Point, Segment, T, TitrePage, Tuile, Tuiles, useApp } from '../ui';
+import { Bandeau, Bouton, Carte, Champ, Etiquette, PastilleVehicule, Point, Segment, T, TitrePage, Tuile, Tuiles, useApp } from '../ui';
 
 export function Kilometrage() {
   const t = useTheme();
@@ -107,7 +107,7 @@ export function Kilometrage() {
         <>
           <Bandeau
             type={ok ? 'ok' : 'att'}
-            icone="%"
+            icone={<PastilleVehicule />}
             titre={ok ? pct(k.pct as number) + ' d\'usage affaires en ' + k.annee : 'Usage affaires ' + k.annee + ' : odomètre à compléter'}
             texte={ok ? 'Appliqué aux dépenses « ' + (etat?.categorieVehicule || 'Véhicule') + ' » de ' + k.annee + '.' : 'Saisissez l\'odomètre plus bas.'}
           />
