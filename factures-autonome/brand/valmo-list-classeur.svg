@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <!-- Valmo list icon: Classeur (the filing cabinet where filed invoices live). One cabinet, two drawers,
+       two pulls. Monoline, the wordmark's pen. Colour comes from CSS color (currentColor). -->
+  <rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/>
+  <path d="M4.5 12 H19.5"/>
+  <path d="M10 7.75 H14 M10 16.25 H14"/>
+</svg>
