@@ -149,7 +149,7 @@ function Coquille({ config, onDeconnecte }: { config: Config; onDeconnecte: () =
                 <IconeNav nom={o.icone} couleur={actif ? t.accent : t.textMuted} />
                 <Text style={{ fontFamily: actif ? police.gras : police.semi, fontSize: 11, color: actif ? t.accent : t.textMuted, marginTop: 2 }}>{o.libelle}</Text>
                 {badge ? (
-                  <View style={{ position: 'absolute', top: 1, left: '56%', backgroundColor: t.badgeBg, borderColor: t.navBar, borderWidth: 2, borderRadius: 999, paddingHorizontal: 5, minWidth: 18, alignItems: 'center' }}>
+                  <View style={{ position: 'absolute', top: 1, left: '50%', marginLeft: 10.5, backgroundColor: t.badgeBg, borderColor: t.navBar, borderWidth: 2, borderRadius: 999, paddingHorizontal: 5, minWidth: 18, alignItems: 'center' }}>
                     <Text style={{ color: t.badgeFg, fontFamily: police.badge, fontSize: 11, lineHeight: 16 }}>{badge > 99 ? '99+' : badge}</Text>
                   </View>
                 ) : null}

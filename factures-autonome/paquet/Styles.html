@@ -157,7 +157,7 @@
   .logo svg { color: var(--logo); flex: none; }
   .logo span { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
   .logo .valmo-mark { --h: 24px; height: 26px; align-items: center; }
-  .logo .valmo-mark svg { width: calc(var(--h) * 306 / 94); }
+  .logo .valmo-mark svg { width: calc(var(--h) * 306 / 94); overflow: visible; }
   .logo .valmo-mark span { font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display); letter-spacing: -0.01em; top: calc(var(--h) * .165 - var(--h) * .10); }
   .nav { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; flex: 1; }
   .nav-sep { height: 1px; background: var(--border-soft); margin: 8px; }
@@ -198,7 +198,7 @@
     }
     .onglet .ico { font-size: 18px; line-height: 1.2; }
     .onglet.active { background: var(--valmo-nav-active-bg); color: var(--valmo-nav-active); }
-    .onglet .badge { position: absolute; top: 2px; left: calc(50% + 8px); }
+    .onglet .badge { position: absolute; top: 2px; left: calc(50% + 11px); }  /* à droite de la carte de l’icône, sans la toucher */
   }
 
   /* ---------- Éléments communs ---------- */
