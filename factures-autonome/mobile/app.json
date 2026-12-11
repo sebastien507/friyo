@@ -29,7 +29,7 @@
       "package": "com.sebastienbire.factures",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#15171C"
+        "backgroundColor": "#1C6B4F"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false

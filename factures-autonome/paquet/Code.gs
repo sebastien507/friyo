@@ -501,9 +501,9 @@ const PROP = {
 
 const MAX_ESSAIS = 3;
 
-// Favicon par défaut : le symbole Valmo (brand/valmo-symbol-180.png), servi par GitHub.
+// Favicon par défaut : la tuile Valmo Balance (brand/valmo-balance-180.png), servie par GitHub.
 // La propriété ICONE_URL, si elle existe, a priorité.
-const ICONE_DEFAUT = 'https://raw.githubusercontent.com/sebastien507/friyo/claude/quebec-invoice-expense-app-2rxgaz/factures-autonome/brand/valmo-symbol-180.png';
+const ICONE_DEFAUT = 'https://raw.githubusercontent.com/sebastien507/friyo/claude/quebec-invoice-expense-app-2rxgaz/factures-autonome/brand/valmo-balance-180.png';
 
 // ---------- Onglet Dépenses ----------
 // Colonnes A à N : saisies (par le script, l'app ou à la main).

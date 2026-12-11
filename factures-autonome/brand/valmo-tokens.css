@@ -1,44 +1,65 @@
-/* brand/valmo-tokens.css — transcrit du Valmo Identity Book, édition 01, p. 24 (« For developers »). */
+/* Valmo brand tokens. Edition 01, December 2026.
+   The wordmark is never redrawn or retyped: it is always brand/valmo-wordmark.svg.
+   Fonts (Google Fonts, SIL Open Font License): Outfit, Geist, Geist Mono, Newsreader. */
+
 :root {
-  /* parent */
-  --valmo-encre: #15171C;    --valmo-papier: #F4F1EA;
-  --valmo-craie: #E6E1D5;    --valmo-graphite: #5C5F66;
+  /* parent: ink on paper. The parent never wears a colour. */
+  --valmo-encre: #15171C;
+  --valmo-papier: #F4F1EA;
+  --valmo-craie: #E6E1D5;
+  --valmo-graphite: #5C5F66;
   --valmo-brume: #A9A79F;
-  /* tool ring, in release order */
-  --valmo-01-lac: #2E55C9;   --valmo-02-sapin: #1C6B4F;
-  --valmo-03-ambre: #9E620C; --valmo-04-prune: #694AA3;
-  --valmo-05-fleuve: #137080; --valmo-06-brique: #B4432A;
-  --valmo-07-mousse: #5E6D26; --valmo-08-cerise: #AD3760;
+
+  /* tool ring, in release order. Each new tool takes the next free slot. */
+  --valmo-01-lac: #2E55C9;    /* Valmo Tempo */
+  --valmo-02-sapin: #1C6B4F;  /* Valmo Balance */
+  --valmo-03-ambre: #9E620C;  /* Valmo Total (reserved) */
+  --valmo-04-prune: #694AA3;  /* Valmo Base (reserved) */
+  --valmo-05-fleuve: #137080; /* Valmo Radar (reserved) */
+  --valmo-06-brique: #B4432A; /* open */
+  --valmo-07-mousse: #5E6D26; /* open */
+  --valmo-08-cerise: #AD3760; /* open */
+
   /* type */
-  --valmo-display: "Outfit", sans-serif;
-  --valmo-text: "Geist", sans-serif;
-  --valmo-figures: "Geist Mono", monospace;
-  --valmo-voice: "Newsreader", serif;
+  --valmo-display: "Outfit", sans-serif;      /* tool words, headlines: 300 / 400 / 500 */
+  --valmo-text: "Geist", sans-serif;          /* interface and text: 400 / 500 / 600 */
+  --valmo-figures: "Geist Mono", monospace;   /* amounts, codes, labels: 400 / 500 */
+  --valmo-voice: "Newsreader", serif;         /* the human voice, italic 400 only */
 }
 
-/* The product mark, built live — change the word, never the drawing:
-   <span class="valmo-mark"><img src="brand/valmo-wordmark.svg" alt="Valmo"><span>Balance</span><span class="tag">· Québec</span></span> */
-.valmo-mark { --h: 28px; display: inline-flex; align-items: flex-end; }
-.valmo-mark img { height: var(--h); }
-.valmo-mark span {
-  font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display);
-  margin-left: calc(var(--h) * .40);
-  position: relative; top: calc(var(--h) * .165);
-}
-.valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
-.dark .valmo-mark img { filter: brightness(0) invert(1); }
-
-/* In-app navigation — d'après « Valmo Balance · navigation icons » (p. 2-3).
-   Les classes règlent la couleur et le fond seulement : aucune taille, marge ni position. */
+/* In-app navigation (icons in brand/icons/nav/, 24px, stroke = currentColor).
+   Colour only: these rules set color and background, never size, spacing or position.
+   Inside a tool, "active" is that tool's ring colour. In Valmo Balance it is Sapin. */
 :root {
-  --valmo-nav-inactive: var(--valmo-graphite);
-  --valmo-nav-active: var(--valmo-02-sapin);
-  --valmo-nav-active-bg: #DAE1D7;      /* Sapin at 12% on Papier */
-  --valmo-nav-bar: var(--valmo-papier);
-  --valmo-badge-bg: var(--valmo-encre);
-  --valmo-badge-fg: var(--valmo-papier); /* Geist Mono 500, 11px */
-  --valmo-badge-ring: var(--valmo-papier); /* 2px */
+  --valmo-nav-inactive: var(--valmo-graphite);   /* #5C5F66, icon and label */
+  --valmo-nav-active: var(--valmo-02-sapin);     /* #1C6B4F, icon and label (Balance) */
+  --valmo-nav-active-bg: #DAE1D7;                /* Sapin at 12% on Papier: the active pill */
+  --valmo-nav-bar: var(--valmo-papier);          /* #F4F1EA */
+  --valmo-badge-bg: var(--valmo-encre);          /* #15171C. A count to review is not an error: ink, never red */
+  --valmo-badge-fg: var(--valmo-papier);         /* #F4F1EA numeral, Geist Mono 500 */
+  --valmo-badge-ring: var(--valmo-papier);       /* 2px ring that lifts the badge off the icon */
 }
 .valmo-nav-item { color: var(--valmo-nav-inactive); }
-.valmo-nav-item[aria-current="page"], .valmo-nav-item.is-active { color: var(--valmo-nav-active); background: var(--valmo-nav-active-bg); }
-.valmo-badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); font-family: var(--valmo-figures); font-weight: 500; font-size: 11px; }
+.valmo-nav-item[aria-current="page"], .valmo-nav-item.is-active { color: var(--valmo-nav-active); background-color: var(--valmo-nav-active-bg); }
+.valmo-badge { background-color: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); }
+
+/* The product mark: the wordmark file plus the tool word set live.
+   <span class="valmo-mark"><img src="brand/valmo-wordmark.svg" alt="Valmo"><span>Balance</span><span class="tag">· Québec</span></span>
+   --h is the wordmark's height. Minimum 20px on screen. */
+.valmo-mark { --h: 28px; display: inline-flex; align-items: flex-end; white-space: nowrap; }
+.valmo-mark img { height: var(--h); width: auto; display: block; }
+.valmo-mark span {
+  font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display);
+  letter-spacing: -0.01em;
+  margin-left: calc(var(--h) * 0.40);
+  position: relative;
+  top: calc(var(--h) * 0.165);
+}
+.valmo-mark .tag { margin-left: calc(var(--h) * 0.24); color: var(--valmo-graphite); }
+
+/* Reverse on Encre or a tool colour: the same file, filtered. Never a second drawing. */
+.valmo-dark .valmo-mark img, .valmo-reverse { filter: brightness(0) invert(1); }
+.valmo-dark .valmo-mark .tag { color: var(--valmo-brume); }
+
+/* Clear space: one x on every side = 0.53 x the wordmark's height. */
+.valmo-clear { padding: calc(var(--h, 28px) * 0.53); }

@@ -2,7 +2,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;700;800&family=Outfit:wght@300;800&display=swap" rel="stylesheet">
 <style>
-  /* brand/valmo-tokens.css — transcrit du Valmo Identity Book, p. 24 */
+  /* brand/valmo-tokens.css (édition 01, décembre 2026) */
   :root {
     /* parent */
     --valmo-encre: #15171C;    --valmo-papier: #F4F1EA;
@@ -19,15 +19,18 @@
     --valmo-figures: "Geist Mono", monospace;
     --valmo-voice: "Newsreader", serif;
   }
-  .valmo-mark { --h: 28px; display: inline-flex; align-items: flex-end; }
-  .valmo-mark img, .valmo-mark svg { height: var(--h); }
+  .valmo-mark { --h: 28px; display: inline-flex; align-items: flex-end; white-space: nowrap; }
+  .valmo-mark img, .valmo-mark svg { height: var(--h); width: auto; display: block; }
   .valmo-mark span {
     font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display);
+    letter-spacing: -0.01em;
     margin-left: calc(var(--h) * .40);
     position: relative; top: calc(var(--h) * .165);
   }
   .valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
-  .dark .valmo-mark img { filter: brightness(0) invert(1); }
+  .valmo-dark .valmo-mark img, .valmo-reverse { filter: brightness(0) invert(1); }
+  .valmo-dark .valmo-mark .tag { color: var(--valmo-brume); }
+  .valmo-clear { padding: calc(var(--h, 28px) * 0.53); }
 
   /* In-app navigation — Valmo Balance · navigation icons (spec p. 2) */
   :root {
@@ -154,8 +157,8 @@
   .logo svg { color: var(--logo); flex: none; }
   .logo span { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
   .logo .valmo-mark { --h: 24px; height: 26px; align-items: center; }
-  .logo .valmo-mark svg { width: calc(var(--h) * 305 / 93); }
-  .logo .valmo-mark span { font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display); letter-spacing: 0; top: calc(var(--h) * .165 - var(--h) * .10); }
+  .logo .valmo-mark svg { width: calc(var(--h) * 306 / 94); }
+  .logo .valmo-mark span { font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display); letter-spacing: -0.01em; top: calc(var(--h) * .165 - var(--h) * .10); }
   .nav { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; flex: 1; }
   .nav-sep { height: 1px; background: var(--border-soft); margin: 8px; }
   .nav-item {

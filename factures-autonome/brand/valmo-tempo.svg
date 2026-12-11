@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Valmo Tempo">
+  <!-- Tool icon. Slot 01, Lac. Glyph: a dial with one hand (the hours, and the pace you can keep). Pen 8.6 = wordmark pen at 0.78. -->
+  <rect width="120" height="120" rx="28" fill="#2E55C9"/>
+  <g fill="none" stroke="#F4F1EA" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="60" cy="60" r="26"/>
+    <path d="M60 60 V45 M60 60 L70 66"/>
+  </g>
+</svg>

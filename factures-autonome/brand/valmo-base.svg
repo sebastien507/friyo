@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Valmo Base">
+  <!-- Tool icon. Slot 04, Prune. Glyph: an open cup that holds (your client base). -->
+  <rect width="120" height="120" rx="28" fill="#694AA3"/>
+  <g fill="none" stroke="#F4F1EA" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 40 V64 A16 16 0 0 0 54 80 H66 A16 16 0 0 0 82 64 V40"/>
+  </g>
+</svg>

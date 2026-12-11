@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Valmo Balance">
+  <!-- Tool icon. Slot 02, Sapin. Glyph: two level rules (what came in, what is yours: where you stand). -->
+  <rect width="120" height="120" rx="28" fill="#1C6B4F"/>
+  <g fill="none" stroke="#F4F1EA" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 50 H84"/>
+    <path d="M36 70 H84"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Valmo Total">
+  <!-- Tool icon. Slot 03, Ambre. Glyph: a sheet with its corner turned and the total line at its foot (the quote you send and stand behind). -->
+  <rect width="120" height="120" rx="28" fill="#9E620C"/>
+  <g fill="none" stroke="#F4F1EA" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M66 32 H46 A6 6 0 0 0 40 38 V82 A6 6 0 0 0 46 88 H74 A6 6 0 0 0 80 82 V46 Z"/>
+    <path d="M52 73 H68"/>
+  </g>
+</svg>

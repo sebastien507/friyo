@@ -15,17 +15,17 @@ import { Kilometrage } from './src/ecrans/Kilometrage';
 import { Revenus } from './src/ecrans/Revenus';
 import { Verifier } from './src/ecrans/Verifier';
 import { police, useTheme } from './src/theme';
-import { Bandeau, Contexte, ContexteApp, IconeNav, Logo, MotOutil, T } from './src/ui';
+import { Bandeau, Contexte, ContexteApp, IconeNav, Logo, MotOutil, NomIconeNav, T } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 type Onglet = 'entree' | 'dashboard' | 'verifier' | 'revenus' | 'km';
-const ONGLETS: { id: Onglet; icone: string | 'svg:revenus' | 'svg:km'; libelle: string }[] = [
-  { id: 'entree', icone: '📷', libelle: 'Entrée' },
-  { id: 'dashboard', icone: '📊', libelle: 'Dashboard' },
-  { id: 'verifier', icone: '✅', libelle: 'À vérifier' },
-  { id: 'revenus', icone: 'svg:revenus', libelle: 'Revenus' },
-  { id: 'km', icone: 'svg:km', libelle: 'Km' },
+const ONGLETS: { id: Onglet; icone: NomIconeNav; libelle: string }[] = [
+  { id: 'entree', icone: 'entree', libelle: 'Entrée' },
+  { id: 'dashboard', icone: 'dashboard', libelle: 'Dashboard' },
+  { id: 'verifier', icone: 'verifier', libelle: 'À vérifier' },
+  { id: 'revenus', icone: 'revenus', libelle: 'Revenus' },
+  { id: 'km', icone: 'km', libelle: 'Km' },
 ];
 
 export default function App() {
@@ -146,9 +146,7 @@ function Coquille({ config, onDeconnecte }: { config: Config; onDeconnecte: () =
             return (
               <Pressable key={o.id} onPress={() => changerOnglet(o.id)} accessibilityRole="tab" accessibilityState={{ selected: actif }}
                 style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10, backgroundColor: actif ? t.accentSoft : 'transparent' }}>
-                {o.icone.startsWith('svg:')
-                  ? <IconeNav nom={o.icone.slice(4) as 'revenus' | 'km'} couleur={actif ? t.accent : t.textMuted} />
-                  : <Text style={{ fontSize: 19 }}>{o.icone}</Text>}
+                <IconeNav nom={o.icone} couleur={actif ? t.accent : t.textMuted} />
                 <Text style={{ fontFamily: actif ? police.gras : police.semi, fontSize: 11, color: actif ? t.accent : t.textMuted, marginTop: 2 }}>{o.libelle}</Text>
                 {badge ? (
                   <View style={{ position: 'absolute', top: 1, left: '56%', backgroundColor: t.badgeBg, borderColor: t.navBar, borderWidth: 2, borderRadius: 999, paddingHorizontal: 5, minWidth: 18, alignItems: 'center' }}>

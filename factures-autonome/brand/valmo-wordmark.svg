@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5.5 12.5 305 93" role="img" aria-label="Valmo"><g fill="none" stroke="#15171C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M0 50L20 100L44 18"/><path d="M102 75A25 25 0 1 1 52 75A25 25 0 1 1 102 75Z"/><path d="M102 50V100"/><path d="M128 18V100"/><path d="M154 50V100M154 67A17 17 0 0 1 188 67V100M188 67A17 17 0 0 1 222 67V100"/><path d="M294 75A25 25 0 1 1 244 75A25 25 0 1 1 294 75Z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 12 306 94" width="612" height="188" role="img" aria-label="Valmo">
+  <title>Valmo</title>
+  <!-- VALMO WORDMARK, the one true form. Monoline, drawn on a 50-unit x-height.
+       Stroke 11 units, round caps and joins. Every appearance of the mark reads this file.
+       Reverse (on dark): CSS filter: brightness(0) invert(1). Never redraw, never retype. -->
+  <g fill="none" stroke="#15171C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <!-- v : the check. The right arm keeps going to the ascender line. -->
+    <path d="M0 50 L20 100 L44 18"/>
+    <!-- a -->
+    <circle cx="77" cy="75" r="25"/>
+    <path d="M102 50 V100"/>
+    <!-- l -->
+    <path d="M128 18 V100"/>
+    <!-- m -->
+    <path d="M154 50 V100 M154 67 A17 17 0 0 1 188 67 V100 M188 67 A17 17 0 0 1 222 67 V100"/>
+    <!-- o -->
+    <circle cx="269" cy="75" r="25"/>
+  </g>
+</svg>
