@@ -128,13 +128,15 @@
 
         <!-- REVENUS -->
         <section id="vue-revenu" class="vue">
+          <div class="deux-zones deux-zones-larges">
+          <div>
           <div class="titre-page">
             <div>
-              <h1>Nouveau revenu</h1>
-              <div class="sous-titre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
+              <h1 id="revTitre">Nouveau revenu</h1>
+              <div class="sous-titre" id="revSousTitre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
             </div>
           </div>
-          <form id="formRevenu" class="carte formulaire" autocomplete="off">
+          <form id="formRevenu" class="carte formulaire" autocomplete="off" style="max-width:none">
             <div class="champ">
               <span class="etiquette">Date</span>
               <div style="display:flex;gap:8px">
@@ -158,8 +160,26 @@
               <input type="hidden" name="taxes" value="TPS+TVQ">
             </div>
             <p class="apercu" id="apercuRevenu"></p>
-            <button class="btn-principal" type="submit">Enregistrer le revenu</button>
+            <button class="btn-principal" type="submit" id="revEnregistrer">Enregistrer le revenu</button>
+            <div class="actions" id="revActionsEdition" hidden style="margin:10px 0 0">
+              <button class="btn" type="button" id="revAnnuler">Annuler</button>
+              <button class="btn btn-danger" type="button" id="revSupprimer">Supprimer</button>
+            </div>
           </form>
+          </div>
+
+          <aside>
+            <div class="titre-page" style="margin-bottom:10px;align-items:center">
+              <h2 style="margin:0">Revenus <span id="revAnnee"></span></h2>
+              <div style="display:flex;gap:6px">
+                <button class="btn carre" type="button" id="revPrec" aria-label="Année précédente">←</button>
+                <button class="btn carre" type="button" id="revSuiv" aria-label="Année suivante">→</button>
+              </div>
+            </div>
+            <div id="revTotaux" class="faible" style="font-size:12px;margin:-4px 0 10px"></div>
+            <div id="listeRevenus"><p class="faible">Chargement…</p></div>
+          </aside>
+          </div>
         </section>
 
         <!-- KILOMÉTRAGE -->

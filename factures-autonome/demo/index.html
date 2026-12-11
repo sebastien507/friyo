@@ -232,6 +232,13 @@
     .gros-bouton { display: none; }
   }
   .note-km { grid-column: 1 / -1; margin: -4px 0 0; font-size: 11px; color: var(--accent-on-soft); background: var(--accent-soft); border-radius: 8px; padding: 6px 10px; }
+  .deux-zones-larges { grid-template-columns: minmax(0, 1fr) 340px; }
+  @media (max-width: 1099px) { .deux-zones-larges { grid-template-columns: 1fr; } }
+  button.recente { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  button.recente:hover { border-color: var(--accent-soft-border); }
+  .recente.selection { border-color: var(--accent); background: var(--accent-soft); }
+  .btn-danger { color: var(--cat-red); border-color: var(--alert-border); }
+  .btn-danger.confirmer { background: var(--cat-red); color: #fff; border-color: var(--cat-red); }
   .recente .km { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
   .ligne-fichier { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 13px; }
   .ligne-fichier:first-child { border-top: 0; }
@@ -324,6 +331,8 @@ const PROP = {
   DOSSIER_TRAITEES: 'DOSSIER_TRAITEES_ID',
   FORMULAIRE: 'FORMULAIRE_REVENUS_ID',
   ICONE: 'ICONE_URL',
+  JETON_MOBILE: 'JETON_MOBILE_SHA256',
+  URL_API_MOBILE: 'URL_API_MOBILE',
 };
 
 const MAX_ESSAIS = 3;
@@ -702,7 +711,7 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     [4, 30, 'Lumen Design inc.', 4950], [5, 30, 'Taktik Manufacturing', 6200], [6, 30, 'Groupe Axis', 2800],
     [7, 31, 'Taktik Manufacturing', 5400], [8, 29, 'Lumen Design inc.', 3900], [9, 30, 'Taktik Manufacturing', 6800],
     [10, 31, 'Groupe Axis', 4100], [11, 15, 'Client Boston LLC', 3000, 'Aucune'], [11, 28, 'Taktik Manufacturing', 5750],
-  ].map((r) => ({ date: jour(r[0], r[1]), client: r[2], montant: r[3], taxes: r[4] || 'TPS+TVQ' })).filter((r) => r.date <= auj);
+  ].map((r, i) => ({ id: i + 1, date: jour(r[0], r[1]), client: r[2], description: '', noFacture: '#00' + (24 + i), montant: r[3], taxes: r[4] || 'TPS+TVQ' })).filter((r) => r.date <= auj);
 
   // Registre kilométrique : trajets types répétés pendant l'année.
   const TYPES_TRAJETS = [
@@ -794,6 +803,33 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
         total: v.total, usage: v.usage, statut: STATUT.OK, remarques: 'Vérifié' });
       return { restantes: DEPENSES.filter((x) => x.statut === STATUT.VERIFIER).length };
     },
+    apiRevenus(a) {
+      a = Number(a);
+      const liste = REVENUS.filter((r) => r.date.getFullYear() === a).map((r) => {
+        const t = taxesRevenu_(r.montant, r.taxes, P);
+        return { ligne: r.id, date: iso(r.date), client: r.client, description: r.description || '', montant: r.montant, taxes: r.taxes,
+          noFacture: r.noFacture || '', tps: t.tps, tvq: t.tvq, total: arrondir2_(r.montant + t.tps + t.tvq) };
+      }).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : y.ligne - x.ligne));
+      const s = (k) => arrondir2_(liste.reduce((t, r) => t + r[k], 0));
+      return { annee: a, liste, montant: s('montant'), tps: s('tps'), tvq: s('tvq'), total: s('total') };
+    },
+    apiModifierRevenu(v) {
+      const r = REVENUS.find((x) => x.id === Number(v.ligne));
+      const date = parseDateIso_(v.date);
+      const montant = versNombre_(v.montant);
+      if (!r) throw new Error('Revenu introuvable');
+      if (!date) throw new Error('Date invalide');
+      if (!(montant > 0)) throw new Error('Montant invalide');
+      Object.assign(r, { date, client: v.client, description: v.description, montant, taxes: v.taxes, noFacture: v.noFacture });
+      return API.apiRevenus(date.getFullYear());
+    },
+    apiSupprimerRevenu(v) {
+      const i = REVENUS.findIndex((x) => x.id === Number(v.ligne));
+      if (i === -1) throw new Error('Revenu introuvable');
+      const a = REVENUS[i].date.getFullYear();
+      REVENUS.splice(i, 1);
+      return API.apiRevenus(a);
+    },
     apiKilometrage(a) {
       a = Number(a);
       const k = kmAnnee(a);
@@ -835,7 +871,7 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
       if (!date) throw new Error('Date invalide');
       if (!(montant > 0)) throw new Error('Montant invalide');
       if (!String(v.client || '').trim()) throw new Error('Client manquant');
-      REVENUS.push({ date, client: v.client, montant, taxes: v.taxes });
+      REVENUS.push({ id: REVENUS.length + 100, date, client: v.client, description: v.description || '', noFacture: v.noFacture || '', montant, taxes: v.taxes });
       return { ok: true };
     },
   };
@@ -979,13 +1015,15 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
 
         <!-- REVENUS -->
         <section id="vue-revenu" class="vue">
+          <div class="deux-zones deux-zones-larges">
+          <div>
           <div class="titre-page">
             <div>
-              <h1>Nouveau revenu</h1>
-              <div class="sous-titre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
+              <h1 id="revTitre">Nouveau revenu</h1>
+              <div class="sous-titre" id="revSousTitre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
             </div>
           </div>
-          <form id="formRevenu" class="carte formulaire" autocomplete="off">
+          <form id="formRevenu" class="carte formulaire" autocomplete="off" style="max-width:none">
             <div class="champ">
               <span class="etiquette">Date</span>
               <div style="display:flex;gap:8px">
@@ -1009,8 +1047,26 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
               <input type="hidden" name="taxes" value="TPS+TVQ">
             </div>
             <p class="apercu" id="apercuRevenu"></p>
-            <button class="btn-principal" type="submit">Enregistrer le revenu</button>
+            <button class="btn-principal" type="submit" id="revEnregistrer">Enregistrer le revenu</button>
+            <div class="actions" id="revActionsEdition" hidden style="margin:10px 0 0">
+              <button class="btn" type="button" id="revAnnuler">Annuler</button>
+              <button class="btn btn-danger" type="button" id="revSupprimer">Supprimer</button>
+            </div>
           </form>
+          </div>
+
+          <aside>
+            <div class="titre-page" style="margin-bottom:10px;align-items:center">
+              <h2 style="margin:0">Revenus <span id="revAnnee"></span></h2>
+              <div style="display:flex;gap:6px">
+                <button class="btn carre" type="button" id="revPrec" aria-label="Année précédente">←</button>
+                <button class="btn carre" type="button" id="revSuiv" aria-label="Année suivante">→</button>
+              </div>
+            </div>
+            <div id="revTotaux" class="faible" style="font-size:12px;margin:-4px 0 10px"></div>
+            <div id="listeRevenus"><p class="faible">Chargement…</p></div>
+          </aside>
+          </div>
         </section>
 
         <!-- KILOMÉTRAGE -->
@@ -1175,6 +1231,7 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     if (nom === 'verifier') chargerAVerifier();
     if (nom === 'dashboard') chargerDashboard();
     if (nom === 'km') chargerKm();
+    if (nom === 'revenu') chargerRevenus();
     window.scrollTo(0, 0);
   }
   $$('[data-vue]').forEach((o) => o.addEventListener('click', () => afficherVue(o.dataset.vue)));
@@ -1185,6 +1242,7 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     if (vueActive === 'verifier') chargerAVerifier();
     if (vueActive === 'dashboard') chargerDashboard();
     if (vueActive === 'km') chargerKm();
+    if (vueActive === 'revenu') chargerRevenus();
   }
   $('#btnRafraichirMobile').addEventListener('click', rafraichir);
 
@@ -1734,11 +1792,16 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     const btn = formRevenu.querySelector('button[type=submit]');
     btn.disabled = true;
     try {
-      await serveur('apiAjouterRevenu', Object.fromEntries(new FormData(formRevenu).entries()));
-      toast('Revenu enregistré');
-      formRevenu.reset();
-      formRevenu.elements.date.value = aujourdhui();
-      choisirTaxes('TPS+TVQ');
+      const donnees = Object.fromEntries(new FormData(formRevenu).entries());
+      if (revEdition) {
+        afficherRevenus(await serveur('apiModifierRevenu', Object.assign(donnees, { ligne: revEdition.ligne, avant: revEdition })));
+        toast('Revenu modifié');
+      } else {
+        await serveur('apiAjouterRevenu', donnees);
+        toast('Revenu enregistré');
+        chargerRevenus();
+      }
+      quitterEdition();
       chargerEtat();
     } catch (err) {
       toast(err.message);
@@ -1748,6 +1811,106 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   });
 
   $('#kmDate').value = aujourdhuiIso();
+  // ---------- Liste des revenus (modification / suppression) ----------
+  let anneeRev = new Date().getFullYear();
+  let revEdition = null;
+  let minuterieSuppr = null;
+  $('#revPrec').addEventListener('click', () => { anneeRev--; chargerRevenus(); });
+  $('#revSuiv').addEventListener('click', () => { anneeRev++; chargerRevenus(); });
+
+  async function chargerRevenus() {
+    $('#revAnnee').textContent = anneeRev;
+    try {
+      const r = await serveur('apiRevenus', anneeRev);
+      if (r.annee === anneeRev) afficherRevenus(r);
+    } catch (e) {
+      $('#listeRevenus').replaceChildren(h('p', { class: 'faible' }, 'Erreur : ' + e.message));
+    }
+  }
+
+  function afficherRevenus(r) {
+    anneeRev = r.annee;
+    $('#revAnnee').textContent = r.annee;
+    $('#revTotaux').textContent = r.liste.length
+      ? r.liste.length + ' revenu(s) · ' + fmt(r.montant) + ' avant taxes · TPS ' + fmt(r.tps) + ' · TVQ ' + fmt(r.tvq)
+      : '';
+    if (!r.liste.length) {
+      $('#listeRevenus').replaceChildren(h('p', { class: 'faible' }, 'Aucun revenu en ' + r.annee + '.'));
+      return;
+    }
+    $('#listeRevenus').replaceChildren(...r.liste.map((v) => h('button', {
+      type: 'button',
+      class: 'recente' + (revEdition && revEdition.ligne === v.ligne ? ' selection' : ''),
+      onclick: () => editerRevenu(v),
+      title: 'Modifier ou supprimer',
+    },
+      h('div', { class: 'haut' },
+        h('span', { class: 'point', style: { background: 'var(--cat-green)' } }),
+        h('span', { class: 'txt' }, v.client + (v.noFacture ? ' · ' + v.noFacture : '')),
+        h('span', { class: 'km' }, fmt(v.montant))),
+      h('div', { class: 'bas' }, dateLongue(v.date) + (v.description ? ' · ' + v.description : '') + ' · ' +
+        (v.taxes === 'Aucune' ? 'sans taxes' : v.taxes === 'TPS seulement' ? 'TPS seulement' : 'total ' + fmt(v.total))))));
+  }
+
+  function editerRevenu(v) {
+    revEdition = v;
+    formRevenu.elements.date.value = v.date;
+    formRevenu.elements.client.value = v.client;
+    formRevenu.elements.description.value = v.description;
+    formRevenu.elements.montant.value = versChamp(v.montant);
+    formRevenu.elements.noFacture.value = v.noFacture;
+    choisirTaxes(v.taxes);
+    $('#revTitre').textContent = 'Modifier le revenu';
+    $('#revSousTitre').textContent = v.client + ' · ' + dateLongue(v.date);
+    $('#revEnregistrer').textContent = 'Enregistrer les modifications';
+    $('#revActionsEdition').hidden = false;
+    reinitialiserSuppression();
+    $$('#listeRevenus .recente').forEach((b) => b.classList.remove('selection'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function quitterEdition() {
+    revEdition = null;
+    formRevenu.reset();
+    formRevenu.elements.date.value = aujourdhui();
+    choisirTaxes('TPS+TVQ');
+    $('#revTitre').textContent = 'Nouveau revenu';
+    $('#revSousTitre').textContent = 'Enregistre une facture émise à un client. TPS et TVQ sont calculées.';
+    $('#revEnregistrer').textContent = 'Enregistrer le revenu';
+    $('#revActionsEdition').hidden = true;
+    reinitialiserSuppression();
+    $$('#listeRevenus .recente').forEach((b) => b.classList.remove('selection'));
+  }
+
+  function reinitialiserSuppression() {
+    clearTimeout(minuterieSuppr);
+    $('#revSupprimer').classList.remove('confirmer');
+    $('#revSupprimer').textContent = 'Supprimer';
+  }
+
+  $('#revAnnuler').addEventListener('click', quitterEdition);
+  // Suppression en deux temps : un premier toucher arme le bouton, le second supprime.
+  $('#revSupprimer').addEventListener('click', async () => {
+    const b = $('#revSupprimer');
+    if (!b.classList.contains('confirmer')) {
+      b.classList.add('confirmer');
+      b.textContent = 'Toucher encore pour supprimer';
+      minuterieSuppr = setTimeout(reinitialiserSuppression, 4000);
+      return;
+    }
+    b.disabled = true;
+    try {
+      afficherRevenus(await serveur('apiSupprimerRevenu', { ligne: revEdition.ligne, avant: revEdition }));
+      toast('Revenu supprimé');
+      quitterEdition();
+      chargerEtat();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      b.disabled = false;
+    }
+  });
+
   chargerEtat().then(chargerRecentes);
 })();
 </script>

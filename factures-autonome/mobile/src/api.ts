@@ -65,6 +65,11 @@ export type Dashboard = {
   aVerifier: number;
   echeances: string[];
 };
+export type Revenu = {
+  ligne: number; date: string; client: string; description: string; montant: number;
+  taxes: 'TPS+TVQ' | 'TPS seulement' | 'Aucune'; noFacture: string; tps: number; tvq: number; total: number;
+};
+export type ListeRevenus = { annee: number; liste: Revenu[]; montant: number; tps: number; tvq: number; total: number };
 export type Kilometrage = {
   annee: number;
   kmAffaires: number;

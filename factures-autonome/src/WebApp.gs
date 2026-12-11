@@ -329,3 +329,91 @@ function apiOdometre(d) {
   sh.getRange(i + 2, 10, 1, 3).setValues([[annee, debut === null ? '' : debut, fin === null ? '' : fin]]);
   return apiKilometrage(annee);
 }
+
+// ---------------------------------------------------------------- Revenus : liste, modification, suppression
+
+function revenuDeLigne_(v, no, p) {
+  const t = taxesRevenu_(v[COL_REV.MONTANT - 1], v[COL_REV.TAXES - 1], p);
+  const montant = arrondir2_(v[COL_REV.MONTANT - 1]);
+  return {
+    ligne: no,
+    date: formaterDate_(v[COL_REV.DATE - 1]),
+    client: String(v[COL_REV.CLIENT - 1] || ''),
+    description: String(v[COL_REV.DESCRIPTION - 1] || ''),
+    montant: montant,
+    taxes: String(v[COL_REV.TAXES - 1] || OPTIONS_TAXES_REVENU[0]),
+    noFacture: String(v[COL_REV.NO_FACTURE - 1] || ''),
+    tps: t.tps,
+    tvq: t.tvq,
+    total: arrondir2_(montant + t.tps + t.tvq),
+  };
+}
+
+/** Revenus d'une année, les plus récents en premier. */
+function apiRevenus(annee) {
+  verifierAcces_();
+  const p = lireParams_();
+  annee = Number(annee) || new Date().getFullYear();
+  const sh = feuille_(NOMS.REVENUS);
+  const n = prochaineLigne_(sh) - 2;
+  const liste = n < 1 ? [] : sh.getRange(2, 1, n, NB_COL_SAISIE_REV).getValues()
+    .map(function (v, i) { return { v: v, no: i + 2 }; })
+    .filter(function (x) { return estDate_(x.v[COL_REV.DATE - 1]) && x.v[COL_REV.DATE - 1].getFullYear() === annee; })
+    .map(function (x) { return revenuDeLigne_(x.v, x.no, p); })
+    .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.ligne - a.ligne; });
+  const somme = function (k) { return arrondir2_(liste.reduce(function (s, r) { return s + r[k]; }, 0)); };
+  return { annee: annee, liste: liste, montant: somme('montant'), tps: somme('tps'), tvq: somme('tvq'), total: somme('total') };
+}
+
+/**
+ * Retrouve la ligne d'un revenu et vérifie qu'elle n'a pas changé depuis l'affichage
+ * (évite de modifier ou supprimer la mauvaise ligne si le classeur a bougé entre-temps).
+ */
+function ligneRevenuVerifiee_(sh, d) {
+  const no = Number(d.ligne);
+  if (!(no >= 2) || no > sh.getLastRow()) throw new Error('Revenu introuvable : rechargez la liste.');
+  const v = sh.getRange(no, 1, 1, NB_COL_SAISIE_REV).getValues()[0];
+  const a = d.avant || {};
+  const identique = formaterDate_(v[COL_REV.DATE - 1]) === a.date &&
+    String(v[COL_REV.CLIENT - 1] || '').trim() === String(a.client || '').trim() &&
+    arrondir2_(v[COL_REV.MONTANT - 1]) === arrondir2_(a.montant);
+  if (!identique) throw new Error('Ce revenu a été modifié ailleurs : rechargez la liste.');
+  return no;
+}
+
+/** Modifie un revenu existant. d = { ligne, avant:{date,client,montant}, date, client, description, montant, taxes, noFacture } */
+function apiModifierRevenu(d) {
+  verifierAcces_();
+  const date = parseDateIso_(d.date);
+  if (!date) throw new Error('Date invalide');
+  const montant = versNombre_(d.montant);
+  if (montant === null || montant <= 0) throw new Error('Montant invalide');
+  if (!String(d.client || '').trim()) throw new Error('Client manquant');
+  const taxes = OPTIONS_TAXES_REVENU.indexOf(d.taxes) !== -1 ? d.taxes : OPTIONS_TAXES_REVENU[0];
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
+  try {
+    const sh = feuille_(NOMS.REVENUS);
+    const no = ligneRevenuVerifiee_(sh, d);
+    sh.getRange(no, 1, 1, NB_COL_SAISIE_REV).setValues([[
+      date, String(d.client).trim(), String(d.description || '').trim(), arrondir2_(montant), taxes, String(d.noFacture || '').trim(),
+    ]]);
+  } finally {
+    verrou.releaseLock();
+  }
+  return apiRevenus(date.getFullYear());
+}
+
+/** Supprime un revenu. d = { ligne, avant:{date,client,montant} } */
+function apiSupprimerRevenu(d) {
+  verifierAcces_();
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
+  try {
+    const sh = feuille_(NOMS.REVENUS);
+    sh.deleteRow(ligneRevenuVerifiee_(sh, d));
+  } finally {
+    verrou.releaseLock();
+  }
+  return apiRevenus(Number(String((d.avant || {}).date || '').slice(0, 4)) || new Date().getFullYear());
+}

@@ -28,6 +28,11 @@ const REVENUS = [D(1, 30), D(3, 15), D(4, 30), D(6, 30), D(8, 31), D(10, 15), D(
 const TRAJETS = [{ date: '2026-11-20', destination: 'Taktik Manufacturing, Laval', motif: 'Suivi', km: 76, allerRetour: true }];
 const KM = (a) => ({ annee: Number(a), kmAffaires: 2140, odoDebut: 48210, odoFin: 55100, kmTotaux: 6890, pct: 0.3106, nbTrajets: TRAJETS.length,
   mois: Array(12).fill(0), trajets: TRAJETS.slice(), destinations: [{ destination: 'Taktik Manufacturing, Laval', motif: 'Suivi de production', km: 38, allerRetour: true }] });
+const REV = [
+  { ligne: 3, date: '2026-11-09', client: 'Taktik', description: 'Dernier paiement', montant: 4875, taxes: 'TPS+TVQ', noFacture: '#0036', tps: 243.75, tvq: 486.28, total: 5605.03 },
+  { ligne: 2, date: '2026-10-28', client: 'SAT', description: 'Matériaux', montant: 516.01, taxes: 'Aucune', noFacture: '#0033', tps: 0, tvq: 0, total: 516.01 },
+];
+const LISTE_REV = (a) => ({ annee: Number(a), liste: REV.map((r) => ({ ...r })), montant: REV.reduce((s, r) => s + r.montant, 0), tps: 243.75, tvq: 486.28, total: 6121.04 });
 const API = {
   apiEtat: () => ({ trimestre: 'T4 2026', aMettreDeCote: 1234.5, echeance: '2027-01-31', trimestrePrecedent: 'T3 2026',
     montantPrecedent: 980.12, echeancePrecedente: '2026-10-31', precedentAPayer: false, aVerifier: AV.length, enAttente: 0,
@@ -49,6 +54,9 @@ const API = {
   apiValider: (d) => { window.__valide = d; const i = AV.findIndex((x) => x.ligne === d.ligne); if (i !== -1) AV.splice(i, 1); return { restantes: AV.length }; },
   apiAjouterRevenu: (d) => { window.__revenu = d; return { ok: true }; },
   apiKilometrage: (a) => KM(a),
+  apiRevenus: (a) => LISTE_REV(a),
+  apiModifierRevenu: (d) => { window.__modif = d; const r = REV.find((x) => x.ligne === d.ligne); Object.assign(r, { montant: Number(String(d.montant).replace(',', '.')), client: d.client }); return LISTE_REV(2026); },
+  apiSupprimerRevenu: (d) => { window.__suppr = d; REV.splice(REV.findIndex((x) => x.ligne === d.ligne), 1); return LISTE_REV(2026); },
   apiAjouterTrajet: (d) => { window.__trajet = d; TRAJETS.unshift({ date: d.date, destination: d.destination, motif: d.motif, km: kmComptes_(versNombre_(d.km), d.allerRetour), allerRetour: d.allerRetour }); return KM(2026); },
   apiOdometre: (d) => { window.__odo = d; return KM(2026); },
 };
@@ -158,6 +166,29 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   const rev = await page.evaluate(() => window.__revenu);
   assert.strictEqual(rev.montant, '1000,00');
   assert.strictEqual(rev.taxes, 'Aucune');
+
+  // Liste des revenus : modifier un montant, puis supprimer
+  await page.waitForSelector('#listeRevenus button.recente');
+  assert.strictEqual(await page.locator('#listeRevenus button.recente').count(), 2);
+  await page.click('#listeRevenus button.recente >> nth=0');
+  assert.strictEqual(await page.textContent('#revTitre'), 'Modifier le revenu');
+  assert.strictEqual(await page.inputValue('input[name=client]'), 'Taktik');
+  await page.fill('input[name=montant]', '4900,50');
+  if (captures) await page.screenshot({ path: path.join(captures, 'mobile-revenu-edition.png'), fullPage: true });
+  await page.click('#revEnregistrer');
+  await page.waitForFunction(() => window.__modif);
+  const modif = await page.evaluate(() => window.__modif);
+  assert.strictEqual(modif.ligne, 3);
+  assert.strictEqual(modif.montant, '4900,50');
+  assert.strictEqual(modif.avant.montant, 4875);
+  await page.waitForFunction(() => document.querySelector('#revTitre').textContent === 'Nouveau revenu');
+  await page.click('#listeRevenus button.recente >> nth=1');
+  await page.click('#revSupprimer');
+  assert.strictEqual(await page.evaluate(() => window.__suppr), undefined, 'un seul toucher ne supprime pas');
+  await page.click('#revSupprimer');
+  await page.waitForFunction(() => window.__suppr);
+  assert.strictEqual((await page.evaluate(() => window.__suppr)).ligne, 2);
+  await page.waitForFunction(() => document.querySelectorAll('#listeRevenus button.recente').length === 1);
 
   // --- Ordinateur ---
   const pc = await navigateur.newContext({ viewport: { width: 1440, height: 900 } });

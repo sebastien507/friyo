@@ -58,7 +58,7 @@ ${lire('Logique.gs')}
     [4, 30, 'Lumen Design inc.', 4950], [5, 30, 'Taktik Manufacturing', 6200], [6, 30, 'Groupe Axis', 2800],
     [7, 31, 'Taktik Manufacturing', 5400], [8, 29, 'Lumen Design inc.', 3900], [9, 30, 'Taktik Manufacturing', 6800],
     [10, 31, 'Groupe Axis', 4100], [11, 15, 'Client Boston LLC', 3000, 'Aucune'], [11, 28, 'Taktik Manufacturing', 5750],
-  ].map((r) => ({ date: jour(r[0], r[1]), client: r[2], montant: r[3], taxes: r[4] || 'TPS+TVQ' })).filter((r) => r.date <= auj);
+  ].map((r, i) => ({ id: i + 1, date: jour(r[0], r[1]), client: r[2], description: '', noFacture: '#00' + (24 + i), montant: r[3], taxes: r[4] || 'TPS+TVQ' })).filter((r) => r.date <= auj);
 
   // Registre kilométrique : trajets types répétés pendant l'année.
   const TYPES_TRAJETS = [
@@ -150,6 +150,33 @@ ${lire('Logique.gs')}
         total: v.total, usage: v.usage, statut: STATUT.OK, remarques: 'Vérifié' });
       return { restantes: DEPENSES.filter((x) => x.statut === STATUT.VERIFIER).length };
     },
+    apiRevenus(a) {
+      a = Number(a);
+      const liste = REVENUS.filter((r) => r.date.getFullYear() === a).map((r) => {
+        const t = taxesRevenu_(r.montant, r.taxes, P);
+        return { ligne: r.id, date: iso(r.date), client: r.client, description: r.description || '', montant: r.montant, taxes: r.taxes,
+          noFacture: r.noFacture || '', tps: t.tps, tvq: t.tvq, total: arrondir2_(r.montant + t.tps + t.tvq) };
+      }).sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : y.ligne - x.ligne));
+      const s = (k) => arrondir2_(liste.reduce((t, r) => t + r[k], 0));
+      return { annee: a, liste, montant: s('montant'), tps: s('tps'), tvq: s('tvq'), total: s('total') };
+    },
+    apiModifierRevenu(v) {
+      const r = REVENUS.find((x) => x.id === Number(v.ligne));
+      const date = parseDateIso_(v.date);
+      const montant = versNombre_(v.montant);
+      if (!r) throw new Error('Revenu introuvable');
+      if (!date) throw new Error('Date invalide');
+      if (!(montant > 0)) throw new Error('Montant invalide');
+      Object.assign(r, { date, client: v.client, description: v.description, montant, taxes: v.taxes, noFacture: v.noFacture });
+      return API.apiRevenus(date.getFullYear());
+    },
+    apiSupprimerRevenu(v) {
+      const i = REVENUS.findIndex((x) => x.id === Number(v.ligne));
+      if (i === -1) throw new Error('Revenu introuvable');
+      const a = REVENUS[i].date.getFullYear();
+      REVENUS.splice(i, 1);
+      return API.apiRevenus(a);
+    },
     apiKilometrage(a) {
       a = Number(a);
       const k = kmAnnee(a);
@@ -191,7 +218,7 @@ ${lire('Logique.gs')}
       if (!date) throw new Error('Date invalide');
       if (!(montant > 0)) throw new Error('Montant invalide');
       if (!String(v.client || '').trim()) throw new Error('Client manquant');
-      REVENUS.push({ date, client: v.client, montant, taxes: v.taxes });
+      REVENUS.push({ id: REVENUS.length + 100, date, client: v.client, description: v.description || '', noFacture: v.noFacture || '', montant, taxes: v.taxes });
       return { ok: true };
     },
   };

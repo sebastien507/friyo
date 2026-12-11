@@ -230,6 +230,13 @@
     .gros-bouton { display: none; }
   }
   .note-km { grid-column: 1 / -1; margin: -4px 0 0; font-size: 11px; color: var(--accent-on-soft); background: var(--accent-soft); border-radius: 8px; padding: 6px 10px; }
+  .deux-zones-larges { grid-template-columns: minmax(0, 1fr) 340px; }
+  @media (max-width: 1099px) { .deux-zones-larges { grid-template-columns: 1fr; } }
+  button.recente { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  button.recente:hover { border-color: var(--accent-soft-border); }
+  .recente.selection { border-color: var(--accent); background: var(--accent-soft); }
+  .btn-danger { color: var(--cat-red); border-color: var(--alert-border); }
+  .btn-danger.confirmer { background: var(--cat-red); color: #fff; border-color: var(--cat-red); }
   .recente .km { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
   .ligne-fichier { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 13px; }
   .ligne-fichier:first-child { border-top: 0; }

@@ -23,7 +23,7 @@ function contexte(utilisateurActif) {
     // Fausses fonctions api* : vérifient l'accès comme les vraies (WebApp.gs).
     apiEtat: () => { ctx.verifierAcces_(); return { ok: 'etat' }; },
   };
-  ['apiRecentes', 'apiDashboard', 'apiTeleverser', 'apiTraiter', 'apiAVerifier', 'apiValider', 'apiAjouterRevenu', 'apiKilometrage', 'apiAjouterTrajet', 'apiOdometre']
+  ['apiRecentes', 'apiDashboard', 'apiTeleverser', 'apiTraiter', 'apiAVerifier', 'apiValider', 'apiAjouterRevenu', 'apiKilometrage', 'apiAjouterTrajet', 'apiOdometre', 'apiRevenus', 'apiModifierRevenu', 'apiSupprimerRevenu']
     .forEach((n) => { ctx[n] = () => n; });
   vm.createContext(ctx);
   vm.runInContext(code + ';this.verifierAcces_=verifierAcces_;this.doPost=doPost;this.hacherJeton_=hacherJeton_;', ctx);
