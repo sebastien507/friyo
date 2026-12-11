@@ -54,7 +54,7 @@ export function Appairage({ onAppaire }: { onAppaire: (c: Config) => void }) {
           Sur l'ordinateur, ouvrez votre Google Sheet, puis menu Factures › Appairer l'app iPhone. Un code QR s'affiche : scannez-le.
         </T>
         {erreur ? <Bandeau type="err" icone="!" titre={erreur} /> : null}
-        <Bouton titre="📷  Scanner le code" variante="principal" onPress={ouvrirScan} chargement={verif && scan === false && !texte} />
+        <Bouton titre="Scanner le code" icone="camera" variante="principal" onPress={ouvrirScan} chargement={verif && scan === false && !texte} />
         <Carte style={{ marginTop: 20 }}>
           <Champ libelle="Ou collez le code texte" value={texte} onChangeText={setTexte} multiline autoCapitalize="none" autoCorrect={false} placeholder='{"v":1,"url":"https://script.google.com/…","jeton":"…"}' />
           <Bouton titre="Valider le code" onPress={() => essayer(texte)} desactive={!texte.trim()} chargement={verif && !!texte} />

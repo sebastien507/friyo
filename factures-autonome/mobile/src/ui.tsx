@@ -174,8 +174,8 @@ export function Bandeau({ type, icone, titre, texte, style }: { type: 'ok' | 'at
 
 // ---------------------------------------------------------------- Boutons
 
-type BoutonProps = { titre: string; onPress: () => void; variante?: 'principal' | 'secondaire' | 'discret'; desactive?: boolean; chargement?: boolean; style?: StyleProp<ViewStyle> };
-export function Bouton({ titre, onPress, variante = 'secondaire', desactive, chargement, style }: BoutonProps) {
+type BoutonProps = { icone?: NomIconeNav; titre: string; onPress: () => void; variante?: 'principal' | 'secondaire' | 'discret'; desactive?: boolean; chargement?: boolean; style?: StyleProp<ViewStyle> };
+export function Bouton({ titre, icone, onPress, variante = 'secondaire', desactive, chargement, style }: BoutonProps) {
   const t = useTheme();
   const principal = variante === 'principal';
   return (
@@ -191,6 +191,7 @@ export function Bouton({ titre, onPress, variante = 'secondaire', desactive, cha
       }, style]}
     >
       {chargement ? <ActivityIndicator color={principal ? t.onAccent : t.accent} /> : null}
+      {icone ? <IconeNav nom={icone} couleur={principal ? t.onAccent : t.text} taille={principal ? 20 : 18} /> : null}
       <Text style={{ color: principal ? t.onAccent : variante === 'discret' ? t.textMuted : t.text, fontFamily: principal ? police.gras : police.semi, fontSize: principal ? 16 : 14, textAlign: 'center' }}>
         {titre}
       </Text>
