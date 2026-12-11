@@ -4,12 +4,14 @@ import { Image, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Facture } from './api';
 import { argent, nombre, r2, versChamp } from './format';
-import { COULEURS, police, useTheme } from './theme';
+import { police, Theme, useTheme } from './theme';
 import { Bouton, Carte, Champ, Etiquette, PastilleVehicule, Point, T, useApp } from './ui';
 
-export function couleurCategorie(categories: { nom: string }[], nom: string): string {
-  const i = categories.findIndex((c) => c.nom === nom);
-  return i === -1 ? '#9B9FA5' : COULEURS[i % COULEURS.length];
+// Catégories : une seule couleur, l'accent de l'outil (le nom porte l'identité) ;
+// gris pour une catégorie inconnue ou sans usage affaires (Personnel).
+export function couleurCategorie(categories: { nom: string; usage?: number }[], nom: string, t: Theme): string {
+  const c = categories.find((x) => x.nom === nom);
+  return c && (c.usage ?? 1) > 0 ? t.accent : t.serieNeutre;
 }
 
 type Props = { facture: Facture; photo?: string; onValidee: (restantes: number) => void };
@@ -96,7 +98,7 @@ export function Fiche({ facture, photo, onValidee }: Props) {
           onPress={() => setChoix(true)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.accentSoftBorder, backgroundColor: t.accentSoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12 }}
         >
-          <Point couleur={couleurCategorie(categories, categorie)} />
+          <Point couleur={couleurCategorie(categories, categorie, t)} />
           <T poids="semi" style={{ flex: 1 }}>{categorie || 'Choisir…'}</T>
           <T couleur="accent" poids="semi">Changer</T>
         </Pressable>
@@ -148,7 +150,7 @@ function ChoixCategorie({ visible, categories, actuelle, onChoisir, onFermer }: 
           <Pressable onPress={onFermer} hitSlop={12}><T poids="semi" couleur="accent">Fermer</T></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bas + 16 }}>
-          {categories.map((c, i) => {
+          {categories.map((c) => {
             const actif = c.nom === actuelle;
             return (
               <Pressable
@@ -156,7 +158,7 @@ function ChoixCategorie({ visible, categories, actuelle, onChoisir, onFermer }: 
                 onPress={() => onChoisir(c.nom)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, marginBottom: 6, backgroundColor: actif ? t.accentSoft : t.surface, borderWidth: 1, borderColor: actif ? t.accentSoftBorder : t.border }}
               >
-                <Point couleur={COULEURS[i % COULEURS.length]} />
+                <Point couleur={couleurCategorie(categories, c.nom, t)} />
                 <Text style={{ flex: 1, fontFamily: actif ? police.gras : police.moyen, fontSize: 15, color: actif ? t.accentOnSoft : t.text }}>{c.nom}</Text>
                 {c.usage < 1 ? <T taille={12} couleur="textMuted">{Math.round(c.usage * 100)} %</T> : null}
               </Pressable>

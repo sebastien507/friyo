@@ -20,11 +20,11 @@
     if (!m) return 'sans date';
     return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   };
-  // Palette de projets de CapScope (src/lib/colors.ts)
-  const COULEURS = ['#2875E8', '#439D3B', '#E69825', '#D33A3C', '#8B5DCE', '#D14F9C', '#1F9E8E', '#E0722C', '#5B63D6', '#7CA82E', '#1B95B0', '#A84FC7'];
+  // Catégories : une seule couleur, l'accent de l'outil (le nom porte l'identité).
+  // Gris pour une catégorie inconnue ou sans usage affaires (Personnel).
   const couleurCategorie = (nom) => {
-    const i = ETAT.categories.findIndex((c) => c.nom === nom);
-    return i === -1 ? '#8E8D87' : COULEURS[i % COULEURS.length];
+    const c = ETAT.categories.find((x) => x.nom === nom);
+    return c && c.usage > 0 ? 'var(--accent)' : 'var(--serie-neutre)';
   };
 
   /** Crée un élément DOM (le texte est toujours inséré comme texte, jamais comme HTML). */
@@ -287,8 +287,8 @@
       h('div', { class: 'grille-dash' },
         h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
           h('div', { class: 'legende' },
-            h('span', {}, h('i', { style: { background: 'var(--cat-green)' } }), 'Entrées (revenus)'),
-            h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Sorties (dépenses)'))),
+            h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Entrées (revenus)'),
+            h('span', {}, h('i', { style: { background: 'var(--serie-sorties)' } }), 'Sorties (dépenses)'))),
         h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
           h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
             'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
@@ -315,7 +315,7 @@
     mois.forEach((m, i) => {
       const x = g + i * largeurMois;
       const bw = largeurMois * 0.32;
-      [[m.entrees, 'var(--cat-green)', x + largeurMois * 0.16], [m.sorties, 'var(--accent)', x + largeurMois * 0.16 + bw + 2]].forEach(([v, c, bx]) => {
+      [[m.entrees, 'var(--accent)', x + largeurMois * 0.16], [m.sorties, 'var(--serie-sorties)', x + largeurMois * 0.16 + bw + 2]].forEach(([v, c, bx]) => {
         if (v > 0) svg.append(h('rect', { x: bx, y: y(v), width: bw, height: Math.max(1, y(0) - y(v)), rx: 2, fill: c },
           h('title', {}, noms[i] + ' : ' + argentRond.format(v))));
       });
@@ -441,7 +441,7 @@
         return h('div', { class: 'ligne-liste', style: i ? null : { borderTop: '0' } },
           h('div', { class: 'haut', style: { marginBottom: 0, alignItems: 'center' } },
             h('span', { class: 'nom', style: { fontWeight: 500 } },
-              h('span', { class: 'point', style: { background: v.type === 'Cotisation REER' ? 'var(--cat-purple)' : 'var(--accent)' } }), v.type),
+              h('span', { class: 'point', style: { background: v.type === 'Cotisation REER' ? 'var(--serie-neutre)' : 'var(--accent)' } }), v.type),
             h('span', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, h('span', { class: 'montant' }, fmt(v.montant)), suppr)),
           h('small', {}, dateLongue(v.date) + (v.note ? ' · ' + v.note : '')));
       }));

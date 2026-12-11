@@ -9,6 +9,7 @@ import { Bandeau, Barre, Bouton, Carte, Champ, Etiquette, LigneListe, Point, Puc
 
 export function Dashboard() {
   const { appel, etat, version } = useApp();
+  const t = useTheme();
   const [annee, setAnnee] = useState(new Date().getFullYear());
   const [d, setD] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState('');
@@ -73,7 +74,7 @@ export function Dashboard() {
           <Carte>
             <Etiquette style={{ marginBottom: 8 }}>Par catégorie</Etiquette>
             {!d.categories.length ? <T couleur="textFaint">Aucune dépense cette année.</T> : d.categories.map((c, i) => {
-              const couleur = couleurCategorie(etat?.categories ?? [], c.nom);
+              const couleur = couleurCategorie(etat?.categories ?? [], c.nom, t);
               return (
                 <LigneListe key={c.nom} premier={i === 0}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -221,8 +222,8 @@ function Graphique({ mois }: { mois: Donnees['mois'] }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: H, gap: 4, borderBottomWidth: 1, borderBottomColor: t.textFaint }}>
         {mois.map((m, i) => (
           <View key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 1 }}>
-            <View style={{ width: '44%', height: (m.entrees / max) * H, backgroundColor: t.green, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
-            <View style={{ width: '44%', height: (m.sorties / max) * H, backgroundColor: t.accent, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+            <View style={{ width: '44%', height: (m.entrees / max) * H, backgroundColor: t.accent, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+            <View style={{ width: '44%', height: (m.sorties / max) * H, backgroundColor: t.serieSorties, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
           </View>
         ))}
       </View>
@@ -230,8 +231,8 @@ function Graphique({ mois }: { mois: Donnees['mois'] }) {
         {MOIS_COURTS.map((m, i) => <T key={i} taille={10} couleur="textMuted" style={{ flex: 1, textAlign: 'center' }}>{m}</T>)}
       </View>
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: t.green }} /><T taille={11} couleur="textMuted">Entrées</T></View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: t.accent }} /><T taille={11} couleur="textMuted">Sorties</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: t.accent }} /><T taille={11} couleur="textMuted">Entrées</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: t.serieSorties }} /><T taille={11} couleur="textMuted">Sorties</T></View>
         <T taille={11} couleur="textFaint" style={{ marginLeft: 'auto' }}>max {argent(max)}</T>
       </View>
     </View>

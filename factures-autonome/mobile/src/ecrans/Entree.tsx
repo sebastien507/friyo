@@ -168,7 +168,7 @@ export function Entree() {
         recentes.map((d, i) => (
           <View key={i} style={{ backgroundColor: t.surface, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Point couleur={couleurCategorie(etat?.categories ?? [], d.categorie)} />
+              <Point couleur={couleurCategorie(etat?.categories ?? [], d.categorie, t)} />
               <T poids="moyen" lignes={1} style={{ flex: 1 }}>{d.fournisseur || 'Sans fournisseur'}</T>
               <Puce type={d.statut === 'OK' ? 'ok' : 'att'} texte={d.statut === 'OK' ? 'OK' : 'À vérifier'} />
             </View>

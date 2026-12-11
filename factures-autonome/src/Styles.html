@@ -83,22 +83,28 @@
     --accent-on-soft: #1A5642;     /* Sapin 75 % + Encre 25 % */
     --on-accent: var(--valmo-papier);
     --accent-shadow: 28, 107, 79;
-    --cat-green: #439D3B;
-    --cat-amber: #E69825;
-    --cat-red: #D33A3C;
-    --cat-purple: #8B5DCE;
-    --alert-bg: #FFE5E1;
-    --alert-border: #FEBAB4;
-    --alert-text: #760009;
-    --alert-text-soft: #7C2524;
-    --success-bg: #D9F4D5;
-    --success-border: #99CE92;
-    --success-text: #033901;
-    --warn-bg: #FFF3D6;
-    --warn-border: #F2CF85;
-    --warn-text: #6B4200;
+    /* États Valmo Balance (« défini avec l'interface », livre p. 16). Toujours avec icône + libellé.
+       ok = Sapin (l'accent de l'outil) ; attention = ambre plus clair que l'Ambre de l'anneau ; erreur = brique plus sourde que la Brique.
+       Teintes : fond = 13 % sur Papier, bordure = 38 %, texte = 62 % + Encre. Validé (validate_palette.js) : ΔE daltonien ≥ 13, contraste ≥ 3:1. */
+    --cat-green: #1C6B4F;
+    --cat-amber: #C27A12;
+    --cat-red: #A8382A;
+    --on-etat: var(--valmo-papier);
+    /* Séries : Entrées = Sapin, Sorties et neutre = gris Graphite/Brume (ΔE daltonien 14,5 avec Sapin). */
+    --serie-sorties: #8E8D87;
+    --serie-neutre: #8E8D87;
+    --alert-bg: #EAD9D1;
+    --alert-border: #D7ABA1;
+    --alert-text: #702B25;
+    --alert-text-soft: #8A3328;
+    --success-bg: #D8E0D6;
+    --success-border: #A2BEAF;
+    --success-text: #194B3C;
+    --warn-bg: #EEE2CE;
+    --warn-border: #E1C498;
+    --warn-text: #805416;
     --banner: var(--valmo-craie);
-    --row-alert: #FFF5F3;
+    --row-alert: #F6EEEA;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -118,20 +124,24 @@
       --accent-soft-border: #184135; /* Sapin 50 % sur Encre */
       --accent-on-soft: #7DA795;     /* Sapin 55 % + Papier 45 % */
       --accent-shadow: 28, 107, 79;
-      --cat-green: #57B04F;
-      --cat-red: #ED5350;
-      --alert-bg: #3A1F1C;
-      --alert-border: #5C2E2A;
-      --alert-text: #FCA5A5;
-      --alert-text-soft: #E8918D;
-      --success-bg: #1B3320;
-      --success-border: #2E4F35;
-      --success-text: #86D482;
-      --warn-bg: #33291A;
-      --warn-border: #5A4423;
-      --warn-text: #F5C66B;
+      --cat-green: #47866E;
+      --cat-amber: #D6A23F;
+      --cat-red: #D45240;
+      --on-etat: var(--valmo-encre);
+      --serie-sorties: #A9A79F;
+      --serie-neutre: #A9A79F;
+      --alert-bg: #342022;
+      --alert-border: #5E2D2A;
+      --alert-text: #E19284;
+      --alert-text-soft: #D9877B;
+      --success-bg: #1D2929;
+      --success-border: #28413B;
+      --success-text: #8CB1A0;
+      --warn-bg: #342D22;
+      --warn-border: #5E4C29;
+      --warn-text: #E2C283;
       --banner: #27282C;
-      --row-alert: #241A19;
+      --row-alert: #241C1F;
     }
   }
 
@@ -221,7 +231,7 @@
   .tuile { background: var(--banner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 0; }
   .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bandeau { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 12px 16px; border: 1px solid; }
-  .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; flex: none; }
+  .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--on-etat); font-weight: 600; flex: none; }
   .bandeau .rond svg.chip { display: block; width: 26px; height: 26px; } /* pastille Valmo (tuile Sapin pleine) */
   .bandeau strong { display: block; font-size: 12px; }
   .bandeau small { font-size: 11px; }
@@ -309,7 +319,7 @@
   button.recente:hover { border-color: var(--accent-soft-border); }
   .recente.selection { border-color: var(--accent); background: var(--accent-soft); }
   .btn-danger { color: var(--cat-red); border-color: var(--alert-border); }
-  .btn-danger.confirmer { background: var(--cat-red); color: #fff; border-color: var(--cat-red); }
+  .btn-danger.confirmer { background: var(--cat-red); color: var(--on-etat); border-color: var(--cat-red); }
   .recente .km { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
   .ligne-fichier { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 13px; }
   .ligne-fichier:first-child { border-top: 0; }

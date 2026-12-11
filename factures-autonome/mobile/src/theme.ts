@@ -29,20 +29,24 @@ const clair = {
   navBar: valmo.papier,
   badgeBg: valmo.encre,
   badgeFg: valmo.papier,
-  green: '#439D3B',
-  amber: '#E69825',
-  red: '#D33A3C',
-  alertBg: '#FFE5E1',
-  alertBorder: '#FEBAB4',
-  alertText: '#760009',
-  successBg: '#D9F4D5',
-  successBorder: '#99CE92',
-  successText: '#033901',
-  warnBg: '#FFF3D6',
-  warnBorder: '#F2CF85',
-  warnText: '#6B4200',
+  // États Valmo Balance (mêmes valeurs que le web) : ok = Sapin, attention = ambre, erreur = brique.
+  green: valmo.sapin,
+  amber: '#C27A12',
+  red: '#A8382A',
+  onEtat: valmo.papier,
+  serieSorties: '#8E8D87',
+  serieNeutre: '#8E8D87',
+  alertBg: '#EAD9D1',
+  alertBorder: '#D7ABA1',
+  alertText: '#702B25',
+  successBg: '#D8E0D6',
+  successBorder: '#A2BEAF',
+  successText: '#194B3C',
+  warnBg: '#EEE2CE',
+  warnBorder: '#E1C498',
+  warnText: '#805416',
   banner: valmo.craie,
-  rowAlert: '#FFF5F3',
+  rowAlert: '#F6EEEA',
 };
 
 const sombre: typeof clair = {
@@ -64,20 +68,23 @@ const sombre: typeof clair = {
   navBar: valmo.encre,
   badgeBg: valmo.papier,
   badgeFg: valmo.encre,
-  green: '#57B04F',
-  amber: '#E69825',
-  red: '#ED5350',
-  alertBg: '#3A1F1C',
-  alertBorder: '#5C2E2A',
-  alertText: '#FCA5A5',
-  successBg: '#1B3320',
-  successBorder: '#2E4F35',
-  successText: '#86D482',
-  warnBg: '#33291A',
-  warnBorder: '#5A4423',
-  warnText: '#F5C66B',
+  green: '#47866E',
+  amber: '#D6A23F',
+  red: '#D45240',
+  onEtat: valmo.encre,
+  serieSorties: valmo.brume,
+  serieNeutre: valmo.brume,
+  alertBg: '#342022',
+  alertBorder: '#5E2D2A',
+  alertText: '#E19284',
+  successBg: '#1D2929',
+  successBorder: '#28413B',
+  successText: '#8CB1A0',
+  warnBg: '#342D22',
+  warnBorder: '#5E4C29',
+  warnText: '#E2C283',
   banner: '#27282C',
-  rowAlert: '#241A19',
+  rowAlert: '#241C1F',
 };
 
 export type Theme = typeof clair;
@@ -86,8 +93,6 @@ export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? sombre : clair;
 }
 
-// Palette des projets de CapScope (src/lib/colors.ts), appliquée aux catégories.
-export const COULEURS = ['#2875E8', '#439D3B', '#E69825', '#D33A3C', '#8B5DCE', '#D14F9C', '#1F9E8E', '#E0722C', '#5B63D6', '#7CA82E', '#1B95B0', '#A84FC7'];
 
 /** Polices Valmo (p. 17) : Geist pour l'interface, Geist Mono pour les chiffres et étiquettes,
     Outfit pour les titres. iOS n'a pas de graisse synthétique : une famille par graisse. */

@@ -85,22 +85,28 @@
     --accent-on-soft: #1A5642;     /* Sapin 75 % + Encre 25 % */
     --on-accent: var(--valmo-papier);
     --accent-shadow: 28, 107, 79;
-    --cat-green: #439D3B;
-    --cat-amber: #E69825;
-    --cat-red: #D33A3C;
-    --cat-purple: #8B5DCE;
-    --alert-bg: #FFE5E1;
-    --alert-border: #FEBAB4;
-    --alert-text: #760009;
-    --alert-text-soft: #7C2524;
-    --success-bg: #D9F4D5;
-    --success-border: #99CE92;
-    --success-text: #033901;
-    --warn-bg: #FFF3D6;
-    --warn-border: #F2CF85;
-    --warn-text: #6B4200;
+    /* États Valmo Balance (« défini avec l'interface », livre p. 16). Toujours avec icône + libellé.
+       ok = Sapin (l'accent de l'outil) ; attention = ambre plus clair que l'Ambre de l'anneau ; erreur = brique plus sourde que la Brique.
+       Teintes : fond = 13 % sur Papier, bordure = 38 %, texte = 62 % + Encre. Validé (validate_palette.js) : ΔE daltonien ≥ 13, contraste ≥ 3:1. */
+    --cat-green: #1C6B4F;
+    --cat-amber: #C27A12;
+    --cat-red: #A8382A;
+    --on-etat: var(--valmo-papier);
+    /* Séries : Entrées = Sapin, Sorties et neutre = gris Graphite/Brume (ΔE daltonien 14,5 avec Sapin). */
+    --serie-sorties: #8E8D87;
+    --serie-neutre: #8E8D87;
+    --alert-bg: #EAD9D1;
+    --alert-border: #D7ABA1;
+    --alert-text: #702B25;
+    --alert-text-soft: #8A3328;
+    --success-bg: #D8E0D6;
+    --success-border: #A2BEAF;
+    --success-text: #194B3C;
+    --warn-bg: #EEE2CE;
+    --warn-border: #E1C498;
+    --warn-text: #805416;
     --banner: var(--valmo-craie);
-    --row-alert: #FFF5F3;
+    --row-alert: #F6EEEA;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -120,20 +126,24 @@
       --accent-soft-border: #184135; /* Sapin 50 % sur Encre */
       --accent-on-soft: #7DA795;     /* Sapin 55 % + Papier 45 % */
       --accent-shadow: 28, 107, 79;
-      --cat-green: #57B04F;
-      --cat-red: #ED5350;
-      --alert-bg: #3A1F1C;
-      --alert-border: #5C2E2A;
-      --alert-text: #FCA5A5;
-      --alert-text-soft: #E8918D;
-      --success-bg: #1B3320;
-      --success-border: #2E4F35;
-      --success-text: #86D482;
-      --warn-bg: #33291A;
-      --warn-border: #5A4423;
-      --warn-text: #F5C66B;
+      --cat-green: #47866E;
+      --cat-amber: #D6A23F;
+      --cat-red: #D45240;
+      --on-etat: var(--valmo-encre);
+      --serie-sorties: #A9A79F;
+      --serie-neutre: #A9A79F;
+      --alert-bg: #342022;
+      --alert-border: #5E2D2A;
+      --alert-text: #E19284;
+      --alert-text-soft: #D9877B;
+      --success-bg: #1D2929;
+      --success-border: #28413B;
+      --success-text: #8CB1A0;
+      --warn-bg: #342D22;
+      --warn-border: #5E4C29;
+      --warn-text: #E2C283;
       --banner: #27282C;
-      --row-alert: #241A19;
+      --row-alert: #241C1F;
     }
   }
 
@@ -223,7 +233,7 @@
   .tuile { background: var(--banner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 0; }
   .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bandeau { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 12px 16px; border: 1px solid; }
-  .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; flex: none; }
+  .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--on-etat); font-weight: 600; flex: none; }
   .bandeau .rond svg.chip { display: block; width: 26px; height: 26px; } /* pastille Valmo (tuile Sapin pleine) */
   .bandeau strong { display: block; font-size: 12px; }
   .bandeau small { font-size: 11px; }
@@ -311,7 +321,7 @@
   button.recente:hover { border-color: var(--accent-soft-border); }
   .recente.selection { border-color: var(--accent); background: var(--accent-soft); }
   .btn-danger { color: var(--cat-red); border-color: var(--alert-border); }
-  .btn-danger.confirmer { background: var(--cat-red); color: #fff; border-color: var(--cat-red); }
+  .btn-danger.confirmer { background: var(--cat-red); color: var(--on-etat); border-color: var(--cat-red); }
   .recente .km { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
   .ligne-fichier { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 13px; }
   .ligne-fichier:first-child { border-top: 0; }
@@ -1455,11 +1465,11 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     if (!m) return 'sans date';
     return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   };
-  // Palette de projets de CapScope (src/lib/colors.ts)
-  const COULEURS = ['#2875E8', '#439D3B', '#E69825', '#D33A3C', '#8B5DCE', '#D14F9C', '#1F9E8E', '#E0722C', '#5B63D6', '#7CA82E', '#1B95B0', '#A84FC7'];
+  // Catégories : une seule couleur, l'accent de l'outil (le nom porte l'identité).
+  // Gris pour une catégorie inconnue ou sans usage affaires (Personnel).
   const couleurCategorie = (nom) => {
-    const i = ETAT.categories.findIndex((c) => c.nom === nom);
-    return i === -1 ? '#8E8D87' : COULEURS[i % COULEURS.length];
+    const c = ETAT.categories.find((x) => x.nom === nom);
+    return c && c.usage > 0 ? 'var(--accent)' : 'var(--serie-neutre)';
   };
 
   /** Crée un élément DOM (le texte est toujours inséré comme texte, jamais comme HTML). */
@@ -1722,8 +1732,8 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
       h('div', { class: 'grille-dash' },
         h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
           h('div', { class: 'legende' },
-            h('span', {}, h('i', { style: { background: 'var(--cat-green)' } }), 'Entrées (revenus)'),
-            h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Sorties (dépenses)'))),
+            h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Entrées (revenus)'),
+            h('span', {}, h('i', { style: { background: 'var(--serie-sorties)' } }), 'Sorties (dépenses)'))),
         h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
           h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
             'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
@@ -1750,7 +1760,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     mois.forEach((m, i) => {
       const x = g + i * largeurMois;
       const bw = largeurMois * 0.32;
-      [[m.entrees, 'var(--cat-green)', x + largeurMois * 0.16], [m.sorties, 'var(--accent)', x + largeurMois * 0.16 + bw + 2]].forEach(([v, c, bx]) => {
+      [[m.entrees, 'var(--accent)', x + largeurMois * 0.16], [m.sorties, 'var(--serie-sorties)', x + largeurMois * 0.16 + bw + 2]].forEach(([v, c, bx]) => {
         if (v > 0) svg.append(h('rect', { x: bx, y: y(v), width: bw, height: Math.max(1, y(0) - y(v)), rx: 2, fill: c },
           h('title', {}, noms[i] + ' : ' + argentRond.format(v))));
       });
@@ -1876,7 +1886,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
         return h('div', { class: 'ligne-liste', style: i ? null : { borderTop: '0' } },
           h('div', { class: 'haut', style: { marginBottom: 0, alignItems: 'center' } },
             h('span', { class: 'nom', style: { fontWeight: 500 } },
-              h('span', { class: 'point', style: { background: v.type === 'Cotisation REER' ? 'var(--cat-purple)' : 'var(--accent)' } }), v.type),
+              h('span', { class: 'point', style: { background: v.type === 'Cotisation REER' ? 'var(--serie-neutre)' : 'var(--accent)' } }), v.type),
             h('span', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, h('span', { class: 'montant' }, fmt(v.montant)), suppr)),
           h('small', {}, dateLongue(v.date) + (v.note ? ' · ' + v.note : '')));
       }));

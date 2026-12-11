@@ -178,7 +178,7 @@ export function Bandeau({ type, icone, titre, texte, style }: { type: 'ok' | 'at
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.bg, borderColor: c.bord, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 12 }, style]}>
       {typeof icone === 'string' ? (
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.rond, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#fff', fontFamily: police.extra, fontSize: 14 }}>{icone}</Text>
+          <Text style={{ color: t.onEtat, fontFamily: police.extra, fontSize: 14 }}>{icone}</Text>
         </View>
       ) : icone}
       <View style={{ flex: 1 }}>
