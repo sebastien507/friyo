@@ -81,7 +81,7 @@ export function MotOutil({ hauteur, style }: { hauteur: number; style?: StylePro
 }
 
 /** Icônes de navigation Valmo (brand/valmo-nav-*.svg) : 24 × 24, plume 1,75, couleur du libellé. */
-export type NomIconeNav = 'entree' | 'dashboard' | 'verifier' | 'revenus' | 'km';
+export type NomIconeNav = 'entree' | 'dashboard' | 'verifier' | 'revenus' | 'km' | 'camera';
 export function IconeNav({ nom, couleur, taille = 24 }: { nom: NomIconeNav; couleur: string; taille?: number }) {
   return (
     <Svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke={couleur} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
@@ -108,6 +108,12 @@ export function IconeNav({ nom, couleur, taille = 24 }: { nom: NomIconeNav; coul
         <>
           <Path d="M3.5 16.5 L9 11 L13 15 L20.5 7.5" />
           <Path d="M15 7.5 H20.5 V13" />
+        </>
+      ) : nom === 'camera' ? (
+        <>
+          <Path d="M3.5 9.5 A2.5 2.5 0 0 1 6 7 H7.75 L9.25 4.5 H14.75 L16.25 7 H18 A2.5 2.5 0 0 1 20.5 9.5 V17 A2.5 2.5 0 0 1 18 19.5 H6 A2.5 2.5 0 0 1 3.5 17 Z" />
+          <Circle cx={12} cy={13.25} r={3.5} />
+          <Path d="M17.5 10 H17.51" />
         </>
       ) : (
         <>

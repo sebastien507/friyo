@@ -10,7 +10,7 @@ import type { Facture, Recente, ResultatTraitement } from '../api';
 import { couleurCategorie, Fiche } from '../Fiche';
 import { argent, dateLongue } from '../format';
 import { police, useTheme } from '../theme';
-import { Bandeau, Bouton, Carte, Point, Puce, T, TitrePage, useApp } from '../ui';
+import { Bandeau, Bouton, Carte, IconeNav, Point, Puce, T, TitrePage, useApp } from '../ui';
 
 type Envoi = { id: number; nom: string; etat: 'prep' | 'envoi' | 'lecture' | 'ok' | 'confirmer' | 'file' | 'erreur'; detail?: string };
 type AConfirmer = { cle: number; facture: Facture; photo?: string };
@@ -128,7 +128,8 @@ export function Entree() {
           opacity: pressed ? 0.9 : 1, shadowColor: t.accent, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 },
         })}
       >
-        <Text style={{ fontSize: 40 }}>📷</Text>
+        {/* même hauteur que l'ancien 📷 en 40 pt (ligne ≈ 48) */}
+        <View style={{ height: 48, justifyContent: 'center' }}><IconeNav nom="camera" couleur={t.onAccent} taille={40} /></View>
         <Text style={{ color: t.onAccent, fontFamily: police.gras, fontSize: 19 }}>Prendre une photo</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
