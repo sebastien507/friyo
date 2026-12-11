@@ -1,6 +1,7 @@
 // Factures – app iPhone (Expo). Coquille : en-tête, onglets du bas, rafraîchissement, toasts.
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, useFonts } from '@expo-google-fonts/inter';
-import { Outfit_300Light } from '@expo-google-fonts/outfit';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, useFonts } from '@expo-google-fonts/geist';
+import { GeistMono_700Bold, GeistMono_800ExtraBold } from '@expo-google-fonts/geist-mono';
+import { Outfit_300Light, Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +29,7 @@ const ONGLETS: { id: Onglet; icone: string; libelle: string }[] = [
 ];
 
 export default function App() {
-  const [polices] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, Outfit_300Light });
+  const [polices] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, GeistMono_700Bold, GeistMono_800ExtraBold, Outfit_300Light, Outfit_800ExtraBold });
   const [config, setConfig] = useState<Config | null | undefined>(undefined);
 
   useEffect(() => { lireConfig().then(setConfig).catch(() => setConfig(null)); }, []);

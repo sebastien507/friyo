@@ -49,7 +49,7 @@ export function Appairage({ onAppaire }: { onAppaire: (c: Config) => void }) {
           <Logo taille={34} />
           <MotOutil hauteur={34} />
         </View>
-        <T poids="extra" taille={26} style={{ marginBottom: 8 }}>Relier l'app à votre classeur</T>
+        <T poids="titre" taille={26} style={{ marginBottom: 8 }}>Relier l'app à votre classeur</T>
         <T couleur="textMuted" style={{ marginBottom: 20, lineHeight: 20 }}>
           Sur l'ordinateur, ouvrez votre Google Sheet, puis menu Factures › Appairer l'app iPhone. Un code QR s'affiche : scannez-le.
         </T>

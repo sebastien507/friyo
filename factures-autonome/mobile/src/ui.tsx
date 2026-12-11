@@ -38,7 +38,7 @@ export function T({ style, poids = 'regulier', couleur = 'text', taille = 14, ch
 
 export function Etiquette({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   return (
-    <T poids="gras" couleur="textMuted" taille={11} style={[{ textTransform: 'uppercase', letterSpacing: 0.5 }, style]}>
+    <T poids="etiquette" couleur="textMuted" taille={11} style={[{ textTransform: 'uppercase', letterSpacing: 0.5 }, style]}>
       {children}
     </T>
   );
@@ -48,7 +48,7 @@ export function TitrePage({ titre, sousTitre, droite }: { titre: string; sousTit
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
       <View style={{ flex: 1 }}>
-        <T poids="extra" taille={24}>{titre}</T>
+        <T poids="titre" taille={24}>{titre}</T>
         {sousTitre ? <T couleur="textMuted" taille={13} style={{ marginTop: 2 }}>{sousTitre}</T> : null}
       </View>
       {droite}
@@ -96,7 +96,7 @@ export function Tuile({ etiquette, valeur }: { etiquette: string; valeur: string
   return (
     <View style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: t.banner, borderColor: t.border, borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
       <Etiquette>{etiquette}</Etiquette>
-      <T poids="extra" taille={18} style={{ marginTop: 2, fontVariant: ['tabular-nums'] }}>{valeur}</T>
+      <T poids="chiffres" taille={18} style={{ marginTop: 2, fontVariant: ['tabular-nums'] }}>{valeur}</T>
     </View>
   );
 }

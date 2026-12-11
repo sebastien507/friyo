@@ -11,7 +11,8 @@
     "build:ios": "npx eas-cli@latest build -p ios --profile production --auto-submit"
   },
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/geist": "^0.4.2",
+    "@expo-google-fonts/geist-mono": "^0.4.3",
     "@expo-google-fonts/outfit": "^0.4.3",
     "@expo/metro-runtime": "~6.1.2",
     "expo": "~54.0.36",

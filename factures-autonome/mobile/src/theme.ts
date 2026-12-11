@@ -82,13 +82,17 @@ export function useTheme(): Theme {
 // Palette des projets de CapScope (src/lib/colors.ts), appliquée aux catégories.
 export const COULEURS = ['#2875E8', '#439D3B', '#E69825', '#D33A3C', '#8B5DCE', '#D14F9C', '#1F9E8E', '#E0722C', '#5B63D6', '#7CA82E', '#1B95B0', '#A84FC7'];
 
-/** Inter n'a pas de graisse synthétique sur iOS : une famille par graisse. */
+/** Polices Valmo (p. 17) : Geist pour l'interface, Geist Mono pour les chiffres et étiquettes,
+    Outfit pour les titres. iOS n'a pas de graisse synthétique : une famille par graisse. */
 export const police = {
-  regulier: 'Inter_400Regular',
-  moyen: 'Inter_500Medium',
-  semi: 'Inter_600SemiBold',
-  gras: 'Inter_700Bold',
-  extra: 'Inter_800ExtraBold',
+  regulier: 'Geist_400Regular',
+  moyen: 'Geist_500Medium',
+  semi: 'Geist_600SemiBold',
+  gras: 'Geist_700Bold',
+  extra: 'Geist_800ExtraBold',
+  titre: 'Outfit_800ExtraBold',
+  chiffres: 'GeistMono_800ExtraBold',
+  etiquette: 'GeistMono_700Bold',
   /** Mot d'outil du logo (« Balance ») : Outfit Light, comme dans la marque produit Valmo. */
   marque: 'Outfit_300Light',
 };

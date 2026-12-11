@@ -1,6 +1,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;700;800&family=Outfit:wght@300;800&display=swap" rel="stylesheet">
 <style>
   /* brand/valmo-tokens.css — transcrit du Valmo Identity Book, p. 24 */
   :root {
@@ -108,7 +108,7 @@
   html, body { margin: 0; height: 100%; }
   body {
     background: var(--bg); color: var(--text);
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: var(--valmo-text);
     font-size: 14px; line-height: 1.45;
     -webkit-tap-highlight-color: transparent;
   }
@@ -174,10 +174,10 @@
   .vue { display: none; }
   .vue.active { display: block; }
   .titre-page { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  h1 { margin: 0; font-family: var(--valmo-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
   .sous-titre { margin-top: 2px; color: var(--text-muted); font-size: 13px; }
   h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
-  .etiquette { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+  .etiquette { font-family: var(--valmo-figures); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
   .etiquette .opt { text-transform: none; font-weight: 400; color: var(--text-faint); letter-spacing: 0; }
   .faible { color: var(--text-faint); }
   .attenue { color: var(--text-muted); }
@@ -186,7 +186,7 @@
   .carte + .carte { margin-top: 12px; }
   .grille-dash > .carte { margin-top: 0; }
   .tuile { background: var(--banner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 0; }
-  .tuile .valeur { margin-top: 2px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .bandeau { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 12px 16px; border: 1px solid; }
   .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
   .bandeau strong { display: block; font-size: 12px; }
@@ -274,7 +274,7 @@
   .recente.selection { border-color: var(--accent); background: var(--accent-soft); }
   .btn-danger { color: var(--cat-red); border-color: var(--alert-border); }
   .btn-danger.confirmer { background: var(--cat-red); color: #fff; border-color: var(--cat-red); }
-  .recente .km { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .recente .km { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
   .ligne-fichier { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 13px; }
   .ligne-fichier:first-child { border-top: 0; }
   .ligne-fichier .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -288,7 +288,7 @@
   .grille-dash { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
   @media (max-width: 1099px) { .grille-dash { grid-template-columns: 1fr; } }
   .graph svg { width: 100%; height: auto; display: block; }
-  .graph text { font-family: inherit; font-size: 10px; fill: var(--text-muted); }
+  .graph text { font-family: var(--valmo-figures); font-size: 10px; fill: var(--text-muted); }
   .legende { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--text-muted); }
   .legende span { display: inline-flex; align-items: center; gap: 6px; }
   .legende i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
@@ -296,7 +296,7 @@
   .ligne-liste:first-of-type { border-top: 0; padding-top: 0; }
   .ligne-liste .haut { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
   .ligne-liste .haut .nom { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .ligne-liste .montant { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ligne-liste .montant { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ligne-liste small { display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint); }
   .texte-copier { font-family: inherit; line-height: 1.6; white-space: pre-wrap; background: var(--surface-alt); border-radius: 8px; padding: 10px 12px; font-size: 12px; margin: 0 0 10px; }
 
