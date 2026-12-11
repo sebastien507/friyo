@@ -31,6 +31,34 @@
   .valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
   .dark .valmo-mark img { filter: brightness(0) invert(1); }
 
+  /* In-app navigation — Valmo Balance · navigation icons (spec p. 2) */
+  :root {
+    --valmo-nav-inactive: var(--valmo-graphite);
+    --valmo-nav-active: var(--valmo-02-sapin);
+    --valmo-nav-active-bg: #DAE1D7;
+    --valmo-nav-bar: var(--valmo-papier);
+    --valmo-badge-bg: var(--valmo-encre);
+    --valmo-badge-fg: var(--valmo-papier);
+    --valmo-badge-ring: var(--valmo-papier);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {   /* non défini par la fiche : équivalents sur fond Encre */
+      --valmo-nav-inactive: var(--valmo-brume);
+      --valmo-nav-active: #47866E;
+      --valmo-nav-active-bg: #172927;
+      --valmo-nav-bar: var(--valmo-encre);
+      --valmo-badge-bg: var(--valmo-papier);
+      --valmo-badge-fg: var(--valmo-encre);
+      --valmo-badge-ring: var(--valmo-encre);
+    }
+  }
+  /* Couleur et fond seulement : aucune taille, marge ni position. */
+  .valmo-nav-item { color: var(--valmo-nav-inactive); }
+  .valmo-nav-item.active, .valmo-nav-item[aria-current="page"], .valmo-nav-item.is-active { color: var(--valmo-nav-active); background: var(--valmo-nav-active-bg); }
+  .valmo-badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); }
+  .ico svg { display: inline-block; width: 1.25em; height: 1.2em; vertical-align: middle; }  /* même boîte que l’emoji */
+  .nav-item .ico svg { display: block; width: 20px; height: 21px; }  /* même boîte que l’emoji (20 × 21) */
+
   /* Valmo Balance : les rôles de l'interface pointent sur les jetons Valmo.
      Papier = fond, Encre = texte, Craie = bandes et panneaux, Sapin (slot 02) = accent de l'outil.
      Les teintes intermédiaires (surface, bordures, accent pâle) sont des mélanges de ces jetons, rien d'autre.
@@ -48,7 +76,7 @@
     --text-faint: #8E8D87;         /* Graphite 50 % + Brume 50 % */
     --logo: var(--valmo-encre);
     --accent: var(--valmo-02-sapin);
-    --accent-soft: #DEE4DA;        /* Sapin 10 % sur Papier */
+    --accent-soft: #DAE1D7;        /* Sapin 12 % sur Papier (fiche navigation) */
     --accent-soft-border: #A8C2B4; /* Sapin 35 % sur Papier */
     --accent-on-soft: #1A5642;     /* Sapin 75 % + Encre 25 % */
     --on-accent: var(--valmo-papier);
@@ -122,7 +150,7 @@
   .laterale {
     position: sticky; top: 0; height: 100vh; width: 224px; flex: none;
     display: flex; flex-direction: column;
-    background: var(--sidebar); border-right: 1px solid var(--border-soft);
+    background: var(--valmo-nav-bar); border-right: 1px solid var(--border-soft);
   }
   .logo { display: flex; align-items: center; gap: 10px; padding: 20px; }
   .logo svg { color: var(--logo); flex: none; }
@@ -135,10 +163,10 @@
   .nav-item {
     display: flex; align-items: center; gap: 12px; width: 100%;
     padding: 10px 12px; border: 0; border-radius: 10px; background: none;
-    color: var(--text-muted); font-size: 13px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+    color: var(--valmo-nav-inactive); font-size: 13px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
   }
   .nav-item:hover { background: var(--surface-alt); }
-  .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+  .nav-item.active { background: var(--valmo-nav-active-bg); color: var(--valmo-nav-active); }
   .nav-item .ico { font-size: 16px; width: 20px; text-align: center; }
   .nav-item .badge { margin-left: auto; }
   .lateral-pied { padding: 12px 24px 16px; font-size: 12px; color: var(--text-faint); }
@@ -159,16 +187,16 @@
     .entete-mobile .logo .valmo-mark { --h: 22px; height: 24px; }
     .onglets {
       display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-      background: var(--sidebar); border-top: 1px solid var(--border-soft);
+      background: var(--valmo-nav-bar); border-top: 1px solid var(--border-soft);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     }
     .onglet {
       flex: 1; position: relative; border: 0; background: none; border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
-      color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer;
+      color: var(--valmo-nav-inactive); font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .onglet .ico { font-size: 18px; line-height: 1.2; }
-    .onglet.active { background: var(--accent-soft); color: var(--accent); }
+    .onglet.active { background: var(--valmo-nav-active-bg); color: var(--valmo-nav-active); }
     .onglet .badge { position: absolute; top: 2px; left: calc(50% + 8px); }
   }
 
@@ -228,7 +256,7 @@
   .segment button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
   .segment button.actif { background: var(--accent); color: var(--on-accent); }
 
-  .badge { background: var(--cat-red); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 1px 6px; line-height: 16px; }
+  .badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); border-radius: 999px; font-family: var(--valmo-figures); font-size: 11px; font-weight: 500; padding: 1px 6px; line-height: 16px; }
   .point { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
   .puce { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
   .puce.ok { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
@@ -374,6 +402,10 @@ const PROP = {
 };
 
 const MAX_ESSAIS = 3;
+
+// Favicon par défaut : le symbole Valmo (brand/valmo-symbol-180.png), servi par GitHub.
+// La propriété ICONE_URL, si elle existe, a priorité.
+const ICONE_DEFAUT = 'https://raw.githubusercontent.com/sebastien507/friyo/claude/quebec-invoice-expense-app-2rxgaz/factures-autonome/brand/valmo-symbol-180.png';
 
 // ---------- Onglet Dépenses ----------
 // Colonnes A à N : saisies (par le script, l'app ou à la main).
@@ -1101,21 +1133,28 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
       <!-- Mot-symbole Valmo (brand/valmo-wordmark.svg) : plume 11 sur hauteur d'x 50 -->
       <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M0 50L20 100L44 18"/><path d="M102 75A25 25 0 1 1 52 75A25 25 0 1 1 102 75Z"/><path d="M102 50V100"/><path d="M128 18V100"/><path d="M154 50V100M154 67A17 17 0 0 1 188 67V100M188 67A17 17 0 0 1 222 67V100"/><path d="M294 75A25 25 0 1 1 244 75A25 25 0 1 1 294 75Z"/></g>
     </symbol>
+    <!-- Icônes de navigation Valmo (brand/valmo-nav-*.svg) : 24 × 24, plume 1,75, currentColor -->
+    <symbol id="nav-revenus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 16.5 L9 11 L13 15 L20.5 7.5"/><path d="M15 7.5 H20.5 V13"/>
+    </symbol>
+    <symbol id="nav-km" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 15.5 H3.5 V11 L7 6.5 H14.5 L18 10.5 H19.5 A1.5 1.5 0 0 1 21 12 V15.5 H19"/><path d="M9 15.5 H15"/><circle cx="7" cy="15.5" r="2"/><circle cx="17" cy="15.5" r="2"/>
+    </symbol>
   </svg>
 
   <div class="coquille">
     <aside class="laterale">
       <div class="logo"><span class="valmo-mark"><svg viewBox="-5.5 12.5 305 93" role="img" aria-label="Valmo"><use href="#logo"/></svg><span>Balance</span></span></div>
       <nav class="nav">
-        <button class="nav-item active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
-        <button class="nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
-        <button class="nav-item" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier <b class="badge" data-badge hidden></b></button>
-        <button class="nav-item" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
-        <button class="nav-item" data-vue="km" type="button"><span class="ico">🚗</span>Kilométrage</button>
+        <button class="valmo-nav-item nav-item active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
+        <button class="valmo-nav-item nav-item" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
+        <button class="valmo-nav-item nav-item" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier <b class="valmo-badge badge" data-badge hidden></b></button>
+        <button class="valmo-nav-item nav-item" data-vue="revenu" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-revenus"/></svg></span>Revenus</button>
+        <button class="valmo-nav-item nav-item" data-vue="km" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-km"/></svg></span>Kilométrage</button>
         <div class="nav-sep"></div>
-        <a class="nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
-        <a class="nav-item" data-lien="classement" href="#" target="_blank" rel="noopener"><span class="ico">🗂️</span>Factures classées</a>
-        <a class="nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📥</span>Factures à traiter</a>
+        <a class="valmo-nav-item nav-item" data-lien="classeur" href="#" target="_blank" rel="noopener"><span class="ico">📗</span>Classeur</a>
+        <a class="valmo-nav-item nav-item" data-lien="classement" href="#" target="_blank" rel="noopener"><span class="ico">🗂️</span>Factures classées</a>
+        <a class="valmo-nav-item nav-item" data-lien="dossier" href="#" target="_blank" rel="noopener"><span class="ico">📥</span>Factures à traiter</a>
       </nav>
       <div class="lateral-pied">TPS/TVQ · Québec</div>
     </aside>
@@ -1351,12 +1390,12 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     </div>
   </div>
 
-  <nav class="onglets">
-    <button class="onglet active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
-    <button class="onglet" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
-    <button class="onglet" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier<b class="badge" data-badge hidden></b></button>
-    <button class="onglet" data-vue="revenu" type="button"><span class="ico">💵</span>Revenus</button>
-    <button class="onglet" data-vue="km" type="button"><span class="ico">🚗</span>Km</button>
+  <nav class="valmo-nav-item onglets">
+    <button class="valmo-nav-item onglet active" data-vue="entree" type="button"><span class="ico">📷</span>Entrée</button>
+    <button class="valmo-nav-item onglet" data-vue="dashboard" type="button"><span class="ico">📊</span>Dashboard</button>
+    <button class="valmo-nav-item onglet" data-vue="verifier" type="button"><span class="ico">✅</span>À vérifier<b class="valmo-badge badge" data-badge hidden></b></button>
+    <button class="valmo-nav-item onglet" data-vue="revenu" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-revenus"/></svg></span>Revenus</button>
+    <button class="valmo-nav-item onglet" data-vue="km" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-km"/></svg></span>Km</button>
   </nav>
 
   <div id="toast" class="toast" role="status" hidden></div>

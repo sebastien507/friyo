@@ -3,7 +3,7 @@ import React, { createContext, useContext } from 'react';
 import {
   ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import type { Config, Etat } from './api';
 import { police, Theme, useTheme } from './theme';
 
@@ -78,6 +78,27 @@ export function Logo({ taille = 26 }: { taille?: number }) {
 /** Mot d'outil de la marque produit (« Valmo Balance ») : Outfit Light à 1,10 × la hauteur du mot-symbole. */
 export function MotOutil({ hauteur, style }: { hauteur: number; style?: StyleProp<TextStyle> }) {
   return <T style={[{ fontFamily: police.marque, fontSize: hauteur * 1.1, lineHeight: hauteur, transform: [{ translateY: hauteur * 0.165 }] }, style]}>Balance</T>;
+}
+
+/** Icônes de navigation Valmo (brand/valmo-nav-*.svg) : 24 × 24, plume 1,75, couleur du libellé. */
+export function IconeNav({ nom, couleur, taille = 24 }: { nom: 'revenus' | 'km'; couleur: string; taille?: number }) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke={couleur} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+      {nom === 'revenus' ? (
+        <>
+          <Path d="M3.5 16.5 L9 11 L13 15 L20.5 7.5" />
+          <Path d="M15 7.5 H20.5 V13" />
+        </>
+      ) : (
+        <>
+          <Path d="M5 15.5 H3.5 V11 L7 6.5 H14.5 L18 10.5 H19.5 A1.5 1.5 0 0 1 21 12 V15.5 H19" />
+          <Path d="M9 15.5 H15" />
+          <Circle cx={7} cy={15.5} r={2} />
+          <Circle cx={17} cy={15.5} r={2} />
+        </>
+      )}
+    </Svg>
+  );
 }
 
 // ---------------------------------------------------------------- Conteneurs

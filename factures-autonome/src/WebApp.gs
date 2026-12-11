@@ -21,7 +21,7 @@ function doGet() {
   ].forEach(function (m) {
     try { page.addMetaTag(m[0], m[1]); } catch (e) { /* balise non autorisée : ignorée */ }
   });
-  const icone = props_().getProperty(PROP.ICONE);
+  const icone = props_().getProperty(PROP.ICONE) || ICONE_DEFAUT;
   if (icone) {
     try { page.setFaviconUrl(icone); } catch (e) { /* URL invalide */ }
   }

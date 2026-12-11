@@ -1,6 +1,6 @@
 // Factures – app iPhone (Expo). Coquille : en-tête, onglets du bas, rafraîchissement, toasts.
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, useFonts } from '@expo-google-fonts/geist';
-import { GeistMono_700Bold, GeistMono_800ExtraBold } from '@expo-google-fonts/geist-mono';
+import { GeistMono_500Medium, GeistMono_700Bold, GeistMono_800ExtraBold } from '@expo-google-fonts/geist-mono';
 import { Outfit_300Light, Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,21 +15,21 @@ import { Kilometrage } from './src/ecrans/Kilometrage';
 import { Revenus } from './src/ecrans/Revenus';
 import { Verifier } from './src/ecrans/Verifier';
 import { police, useTheme } from './src/theme';
-import { Bandeau, Contexte, ContexteApp, Logo, MotOutil, T } from './src/ui';
+import { Bandeau, Contexte, ContexteApp, IconeNav, Logo, MotOutil, T } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 type Onglet = 'entree' | 'dashboard' | 'verifier' | 'revenus' | 'km';
-const ONGLETS: { id: Onglet; icone: string; libelle: string }[] = [
+const ONGLETS: { id: Onglet; icone: string | 'svg:revenus' | 'svg:km'; libelle: string }[] = [
   { id: 'entree', icone: '📷', libelle: 'Entrée' },
   { id: 'dashboard', icone: '📊', libelle: 'Dashboard' },
   { id: 'verifier', icone: '✅', libelle: 'À vérifier' },
-  { id: 'revenus', icone: '💵', libelle: 'Revenus' },
-  { id: 'km', icone: '🚗', libelle: 'Km' },
+  { id: 'revenus', icone: 'svg:revenus', libelle: 'Revenus' },
+  { id: 'km', icone: 'svg:km', libelle: 'Km' },
 ];
 
 export default function App() {
-  const [polices] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, GeistMono_700Bold, GeistMono_800ExtraBold, Outfit_300Light, Outfit_800ExtraBold });
+  const [polices] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, GeistMono_500Medium, GeistMono_700Bold, GeistMono_800ExtraBold, Outfit_300Light, Outfit_800ExtraBold });
   const [config, setConfig] = useState<Config | null | undefined>(undefined);
 
   useEffect(() => { lireConfig().then(setConfig).catch(() => setConfig(null)); }, []);
@@ -139,18 +139,20 @@ function Coquille({ config, onDeconnecte }: { config: Config; onDeconnecte: () =
           </ScrollView>
         </KeyboardAvoidingView>
 
-        <View style={{ flexDirection: 'row', backgroundColor: t.sidebar, borderTopWidth: 1, borderTopColor: t.borderSoft, paddingHorizontal: 6, paddingTop: 6, paddingBottom: marges.bottom + 4 }}>
+        <View style={{ flexDirection: 'row', backgroundColor: t.navBar, borderTopWidth: 1, borderTopColor: t.borderSoft, paddingHorizontal: 6, paddingTop: 6, paddingBottom: marges.bottom + 4 }}>
           {ONGLETS.map((o) => {
             const actif = o.id === onglet;
             const badge = o.id === 'verifier' ? etat?.aVerifier || 0 : 0;
             return (
               <Pressable key={o.id} onPress={() => changerOnglet(o.id)} accessibilityRole="tab" accessibilityState={{ selected: actif }}
                 style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10, backgroundColor: actif ? t.accentSoft : 'transparent' }}>
-                <Text style={{ fontSize: 19 }}>{o.icone}</Text>
+                {o.icone.startsWith('svg:')
+                  ? <IconeNav nom={o.icone.slice(4) as 'revenus' | 'km'} couleur={actif ? t.accent : t.textMuted} />
+                  : <Text style={{ fontSize: 19 }}>{o.icone}</Text>}
                 <Text style={{ fontFamily: actif ? police.gras : police.semi, fontSize: 11, color: actif ? t.accent : t.textMuted, marginTop: 2 }}>{o.libelle}</Text>
                 {badge ? (
-                  <View style={{ position: 'absolute', top: 1, left: '56%', backgroundColor: t.red, borderRadius: 999, paddingHorizontal: 5, minWidth: 18, alignItems: 'center' }}>
-                    <Text style={{ color: '#fff', fontFamily: police.gras, fontSize: 10, lineHeight: 16 }}>{badge > 99 ? '99+' : badge}</Text>
+                  <View style={{ position: 'absolute', top: 1, left: '56%', backgroundColor: t.badgeBg, borderColor: t.navBar, borderWidth: 2, borderRadius: 999, paddingHorizontal: 5, minWidth: 18, alignItems: 'center' }}>
+                    <Text style={{ color: t.badgeFg, fontFamily: police.badge, fontSize: 11, lineHeight: 16 }}>{badge > 99 ? '99+' : badge}</Text>
                   </View>
                 ) : null}
               </Pressable>

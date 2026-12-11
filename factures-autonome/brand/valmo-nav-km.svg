@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <!-- Valmo nav icon: Km (vehicle mileage). A car in profile, one line for the body, two wheels.
+       Monoline, the wordmark's pen. Colour comes from CSS color (currentColor). -->
+  <path d="M5 15.5 H3.5 V11 L7 6.5 H14.5 L18 10.5 H19.5 A1.5 1.5 0 0 1 21 12 V15.5 H19"/>
+  <path d="M9 15.5 H15"/>
+  <circle cx="7" cy="15.5" r="2"/>
+  <circle cx="17" cy="15.5" r="2"/>
+</svg>

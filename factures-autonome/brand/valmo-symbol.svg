@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Valmo">
+  <title>Valmo symbol</title>
+  <!-- The v of the wordmark, lifted out whole (same path, same 11-unit pen), on the Encre tile.
+       Used only where the full wordmark cannot fit: app icon, favicon, avatar. -->
+  <rect width="120" height="120" rx="28" fill="#15171C"/>
+  <g transform="translate(60 60) scale(0.78) translate(-22 -59)" fill="none" stroke="#F4F1EA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 50 L20 100 L44 18"/>
+  </g>
+</svg>

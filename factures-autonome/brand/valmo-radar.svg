@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Valmo Radar">
+  <!-- Tool icon. Slot 05, Fleuve. Glyph: the curve of the coming weeks, and a point already seen ahead of it. -->
+  <rect width="120" height="120" rx="28" fill="#137080"/>
+  <g fill="none" stroke="#F4F1EA" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 62 C40 62 42 46 52 46 C62 46 63 74 74 74"/>
+  </g>
+  <circle cx="88" cy="74" r="5.4" fill="#F4F1EA"/>
+</svg>

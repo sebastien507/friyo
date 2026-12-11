@@ -29,6 +29,34 @@
   .valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
   .dark .valmo-mark img { filter: brightness(0) invert(1); }
 
+  /* In-app navigation — Valmo Balance · navigation icons (spec p. 2) */
+  :root {
+    --valmo-nav-inactive: var(--valmo-graphite);
+    --valmo-nav-active: var(--valmo-02-sapin);
+    --valmo-nav-active-bg: #DAE1D7;
+    --valmo-nav-bar: var(--valmo-papier);
+    --valmo-badge-bg: var(--valmo-encre);
+    --valmo-badge-fg: var(--valmo-papier);
+    --valmo-badge-ring: var(--valmo-papier);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {   /* non défini par la fiche : équivalents sur fond Encre */
+      --valmo-nav-inactive: var(--valmo-brume);
+      --valmo-nav-active: #47866E;
+      --valmo-nav-active-bg: #172927;
+      --valmo-nav-bar: var(--valmo-encre);
+      --valmo-badge-bg: var(--valmo-papier);
+      --valmo-badge-fg: var(--valmo-encre);
+      --valmo-badge-ring: var(--valmo-encre);
+    }
+  }
+  /* Couleur et fond seulement : aucune taille, marge ni position. */
+  .valmo-nav-item { color: var(--valmo-nav-inactive); }
+  .valmo-nav-item.active, .valmo-nav-item[aria-current="page"], .valmo-nav-item.is-active { color: var(--valmo-nav-active); background: var(--valmo-nav-active-bg); }
+  .valmo-badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); }
+  .ico svg { display: inline-block; width: 1.25em; height: 1.2em; vertical-align: middle; }  /* même boîte que l’emoji */
+  .nav-item .ico svg { display: block; width: 20px; height: 21px; }  /* même boîte que l’emoji (20 × 21) */
+
   /* Valmo Balance : les rôles de l'interface pointent sur les jetons Valmo.
      Papier = fond, Encre = texte, Craie = bandes et panneaux, Sapin (slot 02) = accent de l'outil.
      Les teintes intermédiaires (surface, bordures, accent pâle) sont des mélanges de ces jetons, rien d'autre.
@@ -46,7 +74,7 @@
     --text-faint: #8E8D87;         /* Graphite 50 % + Brume 50 % */
     --logo: var(--valmo-encre);
     --accent: var(--valmo-02-sapin);
-    --accent-soft: #DEE4DA;        /* Sapin 10 % sur Papier */
+    --accent-soft: #DAE1D7;        /* Sapin 12 % sur Papier (fiche navigation) */
     --accent-soft-border: #A8C2B4; /* Sapin 35 % sur Papier */
     --accent-on-soft: #1A5642;     /* Sapin 75 % + Encre 25 % */
     --on-accent: var(--valmo-papier);
@@ -120,7 +148,7 @@
   .laterale {
     position: sticky; top: 0; height: 100vh; width: 224px; flex: none;
     display: flex; flex-direction: column;
-    background: var(--sidebar); border-right: 1px solid var(--border-soft);
+    background: var(--valmo-nav-bar); border-right: 1px solid var(--border-soft);
   }
   .logo { display: flex; align-items: center; gap: 10px; padding: 20px; }
   .logo svg { color: var(--logo); flex: none; }
@@ -133,10 +161,10 @@
   .nav-item {
     display: flex; align-items: center; gap: 12px; width: 100%;
     padding: 10px 12px; border: 0; border-radius: 10px; background: none;
-    color: var(--text-muted); font-size: 13px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+    color: var(--valmo-nav-inactive); font-size: 13px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
   }
   .nav-item:hover { background: var(--surface-alt); }
-  .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+  .nav-item.active { background: var(--valmo-nav-active-bg); color: var(--valmo-nav-active); }
   .nav-item .ico { font-size: 16px; width: 20px; text-align: center; }
   .nav-item .badge { margin-left: auto; }
   .lateral-pied { padding: 12px 24px 16px; font-size: 12px; color: var(--text-faint); }
@@ -157,16 +185,16 @@
     .entete-mobile .logo .valmo-mark { --h: 22px; height: 24px; }
     .onglets {
       display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-      background: var(--sidebar); border-top: 1px solid var(--border-soft);
+      background: var(--valmo-nav-bar); border-top: 1px solid var(--border-soft);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     }
     .onglet {
       flex: 1; position: relative; border: 0; background: none; border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
-      color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer;
+      color: var(--valmo-nav-inactive); font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .onglet .ico { font-size: 18px; line-height: 1.2; }
-    .onglet.active { background: var(--accent-soft); color: var(--accent); }
+    .onglet.active { background: var(--valmo-nav-active-bg); color: var(--valmo-nav-active); }
     .onglet .badge { position: absolute; top: 2px; left: calc(50% + 8px); }
   }
 
@@ -226,7 +254,7 @@
   .segment button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
   .segment button.actif { background: var(--accent); color: var(--on-accent); }
 
-  .badge { background: var(--cat-red); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 1px 6px; line-height: 16px; }
+  .badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); border-radius: 999px; font-family: var(--valmo-figures); font-size: 11px; font-weight: 500; padding: 1px 6px; line-height: 16px; }
   .point { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
   .puce { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
   .puce.ok { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }

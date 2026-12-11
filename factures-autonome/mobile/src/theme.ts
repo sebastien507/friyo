@@ -21,10 +21,14 @@ const clair = {
   textFaint: '#8E8D87',
   logo: valmo.encre,
   accent: valmo.sapin,
-  accentSoft: '#DEE4DA',
+  accentSoft: '#DAE1D7',
   accentSoftBorder: '#A8C2B4',
   accentOnSoft: '#1A5642',
   onAccent: valmo.papier,
+  // Navigation (fiche « Valmo Balance · navigation icons »)
+  navBar: valmo.papier,
+  badgeBg: valmo.encre,
+  badgeFg: valmo.papier,
   green: '#439D3B',
   amber: '#E69825',
   red: '#D33A3C',
@@ -57,6 +61,9 @@ const sombre: typeof clair = {
   accentSoftBorder: '#184135',
   accentOnSoft: '#7DA795',
   onAccent: valmo.papier,
+  navBar: valmo.encre,
+  badgeBg: valmo.papier,
+  badgeFg: valmo.encre,
   green: '#57B04F',
   amber: '#E69825',
   red: '#ED5350',
@@ -93,6 +100,7 @@ export const police = {
   titre: 'Outfit_800ExtraBold',
   chiffres: 'GeistMono_800ExtraBold',
   etiquette: 'GeistMono_700Bold',
+  badge: 'GeistMono_500Medium',
   /** Mot d'outil du logo (« Balance ») : Outfit Light, comme dans la marque produit Valmo. */
   marque: 'Outfit_300Light',
 };

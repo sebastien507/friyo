@@ -10,10 +10,10 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F3F5F8",
+      "backgroundColor": "#F4F1EA",
       "dark": {
         "image": "./assets/splash-icon.png",
-        "backgroundColor": "#0E1217"
+        "backgroundColor": "#15171C"
       }
     },
     "ios": {
@@ -29,7 +29,7 @@
       "package": "com.sebastienbire.factures",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#15171C"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false

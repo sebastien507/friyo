@@ -27,3 +27,18 @@
 }
 .valmo-mark .tag { margin-left: calc(var(--h) * .24); color: var(--valmo-graphite); }
 .dark .valmo-mark img { filter: brightness(0) invert(1); }
+
+/* In-app navigation — d'après « Valmo Balance · navigation icons » (p. 2-3).
+   Les classes règlent la couleur et le fond seulement : aucune taille, marge ni position. */
+:root {
+  --valmo-nav-inactive: var(--valmo-graphite);
+  --valmo-nav-active: var(--valmo-02-sapin);
+  --valmo-nav-active-bg: #DAE1D7;      /* Sapin at 12% on Papier */
+  --valmo-nav-bar: var(--valmo-papier);
+  --valmo-badge-bg: var(--valmo-encre);
+  --valmo-badge-fg: var(--valmo-papier); /* Geist Mono 500, 11px */
+  --valmo-badge-ring: var(--valmo-papier); /* 2px */
+}
+.valmo-nav-item { color: var(--valmo-nav-inactive); }
+.valmo-nav-item[aria-current="page"], .valmo-nav-item.is-active { color: var(--valmo-nav-active); background: var(--valmo-nav-active-bg); }
+.valmo-badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); font-family: var(--valmo-figures); font-weight: 500; font-size: 11px; }
