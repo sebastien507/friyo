@@ -130,7 +130,7 @@ function Coquille({ config, onDeconnecte }: { config: Config; onDeconnecte: () =
             refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); rafraichir(); }} tintColor={t.accent} />}
           >
             {erreur ? <Bandeau type="err" icone="!" titre={erreur} texte="Tirez vers le bas pour réessayer." /> : null}
-            {etat && !etat.cleConfiguree ? <Bandeau type="err" icone="!" titre="Clé API Claude non configurée" texte="Dans le classeur : Factures › Définir la clé API Claude." /> : null}
+            {etat && !etat.cleConfiguree ? <Bandeau type="err" icone="!" titre="Clé API Claude non configurée" texte="Dans le classeur : Valmo Balance › Définir la clé API Claude." /> : null}
             {onglet === 'entree' && <Entree />}
             {onglet === 'dashboard' && <Dashboard />}
             {onglet === 'verifier' && <Verifier />}

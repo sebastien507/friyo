@@ -3,7 +3,7 @@
  */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Factures')
+  SpreadsheetApp.getUi().createMenu('Valmo Balance')
     .addItem('Traiter les factures maintenant', 'traiterMaintenant')
     .addItem('Ouvrir l\'application web', 'ouvrirApp')
     .addSeparator()

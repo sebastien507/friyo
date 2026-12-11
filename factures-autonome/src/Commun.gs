@@ -173,5 +173,5 @@ function formaterDate_(d) {
  */
 function informer_(msg, ss) {
   console.log(msg);
-  try { (ss || ss_()).toast(String(msg).slice(0, 300), 'Factures', 15); } catch (e) { /* pas de classeur ouvert */ }
+  try { (ss || ss_()).toast(String(msg).slice(0, 300), 'Valmo Balance', 15); } catch (e) { /* pas de classeur ouvert */ }
 }

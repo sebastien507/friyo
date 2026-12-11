@@ -304,6 +304,7 @@
     .gros-bouton { display: none; }
   }
   .note-km { grid-column: 1 / -1; margin: -4px 0 0; font-size: 11px; color: var(--accent-on-soft); background: var(--accent-soft); border-radius: 8px; padding: 6px 10px; }
+  .note-km svg.chip { display: inline-block; width: 15px; height: 15px; vertical-align: middle; } /* pastille Véhicule, dans la hauteur de ligne */
   .deux-zones-larges { grid-template-columns: minmax(0, 1fr) 340px; }
   @media (max-width: 1099px) { .deux-zones-larges { grid-template-columns: 1fr; } }
   button.recente { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
@@ -1222,7 +1223,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
               </div>
               <div id="rCle" class="bandeau err" style="margin-bottom:12px" hidden>
                 <span class="rond">!</span>
-                <div><strong>Clé API Claude non configurée</strong><small>Dans le classeur : menu Factures › Définir la clé API Claude.</small></div>
+                <div><strong>Clé API Claude non configurée</strong><small>Dans le classeur : menu Valmo Balance › Définir la clé API Claude.</small></div>
               </div>
 
               <div class="carte">
@@ -2087,7 +2088,13 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     const majNoteKm = () => {
       const vehicule = select.value === ETAT.categorieVehicule && typeof ETAT.pctVehicule === 'number';
       noteKm.hidden = !vehicule;
-      if (vehicule) noteKm.textContent = '🚗 Le registre kilométrique (' + Math.round(ETAT.pctVehicule * 100) + ' % cette année) remplace ce % dans les calculs.';
+      if (vehicule) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'chip'); svg.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#chip-vehicule'); svg.appendChild(use);
+        noteKm.replaceChildren(svg, ' Le registre kilométrique (' + Math.round(ETAT.pctVehicule * 100) + ' % cette année) remplace ce % dans les calculs.');
+      }
     };
     select.addEventListener('change', () => {
       const c = ETAT.categories.find((x) => x.nom === select.value);

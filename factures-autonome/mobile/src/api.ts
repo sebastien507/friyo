@@ -124,7 +124,7 @@ export function lireCodeAppairage(texte: string): Config {
   const url = String(c.url || '');
   const jeton = String(c.jeton || '');
   if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(url) || jeton.length < 32) {
-    throw new Error('Code incomplet. Générez un nouveau code : Factures › Appairer l\'app iPhone.');
+    throw new Error('Code incomplet. Générez un nouveau code : Valmo Balance › Appairer l\'app iPhone.');
   }
   return { url, jeton };
 }

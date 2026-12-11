@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Facture } from './api';
 import { argent, nombre, r2, versChamp } from './format';
 import { COULEURS, police, useTheme } from './theme';
-import { Bouton, Carte, Champ, Etiquette, Point, T, useApp } from './ui';
+import { Bouton, Carte, Champ, Etiquette, PastilleVehicule, Point, T, useApp } from './ui';
 
 export function couleurCategorie(categories: { nom: string }[], nom: string): string {
   const i = categories.findIndex((c) => c.nom === nom);
@@ -109,7 +109,7 @@ export function Fiche({ facture, photo, onValidee }: Props) {
       </View>
       {vehicule ? (
         <T taille={11} style={{ color: t.accentOnSoft, backgroundColor: t.accentSoft, borderRadius: 8, padding: 8, marginTop: -4, marginBottom: 12, overflow: 'hidden' }}>
-          🚗 Le registre kilométrique ({Math.round((etat?.pctVehicule as number) * 100)} % cette année) remplace ce % dans les calculs.
+          <PastilleVehicule taille={14} /> Le registre kilométrique ({Math.round((etat?.pctVehicule as number) * 100)} % cette année) remplace ce % dans les calculs.
         </T>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>

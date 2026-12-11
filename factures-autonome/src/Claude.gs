@@ -11,7 +11,7 @@ const TAILLE_MAX_PDF = 30 * 1024 * 1024;
 function cleApi_() {
   const cle = props_().getProperty(PROP.CLE_API);
   if (!cle) {
-    const e = new Error('Clé API Claude absente. Menu Factures › Définir la clé API Claude, ou propriété de script ANTHROPIC_API_KEY.');
+    const e = new Error('Clé API Claude absente. Menu Valmo Balance › Définir la clé API Claude, ou propriété de script ANTHROPIC_API_KEY.');
     e.code = 'CLE_MANQUANTE';
     throw e;
   }

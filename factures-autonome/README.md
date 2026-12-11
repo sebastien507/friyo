@@ -35,9 +35,9 @@ App Google Drive / drive.google.com ─┘                                      
    - `appsscript.json` : *Paramètres du projet* (roue dentée) › cochez « Afficher le fichier manifeste appsscript.json », revenez à l'éditeur et remplacez son contenu ;
    - Alternative pour développeurs : `clasp` (`clasp clone <scriptId> --rootDir src`, puis `clasp push`).
 4. **Enregistrer** (icône disquette), puis **lancer `installer`** : choisissez la fonction `installer` dans la barre d'outils › Exécuter › autorisez l'accès (Sheets, Drive, Forms, requêtes externes). Cela crée les 5 onglets, les dossiers Drive *Factures à traiter* et *Factures traitées*, et le déclencheur aux 5 minutes.
-5. **Clé API Claude** : rechargez le classeur, puis menu *Factures › Définir la clé API Claude* (clé `sk-ant-…` obtenue sur console.anthropic.com). Elle est stockée dans les **propriétés du script**, jamais dans le classeur. Vérifiez avec *Factures › Tester la connexion à Claude*.
+5. **Clé API Claude** : rechargez le classeur, puis menu *Valmo Balance › Définir la clé API Claude* (clé `sk-ant-…` obtenue sur console.anthropic.com). Elle est stockée dans les **propriétés du script**, jamais dans le classeur. Vérifiez avec *Valmo Balance › Tester la connexion à Claude*.
    (Ou à la main : *Paramètres du projet › Propriétés du script* › `ANTHROPIC_API_KEY`.)
-6. **Déployer l'app web** : *Déployer › Nouveau déploiement › Application Web*, exécuter en tant que **moi**, accès **moi uniquement**. Copiez l'URL `…/exec` (aussi disponible via *Factures › Ouvrir l'application web*).
+6. **Déployer l'app web** : *Déployer › Nouveau déploiement › Application Web*, exécuter en tant que **moi**, accès **moi uniquement**. Copiez l'URL `…/exec` (aussi disponible via *Valmo Balance › Ouvrir l'application web*).
 7. **Téléphone** : ouvrez l'URL dans Safari (iPhone) ou Chrome (Android), connecté au même compte Google, puis *Partager › Sur l'écran d'accueil* / *⋮ › Ajouter à l'écran d'accueil*.
 
 > Après une modification du code, publiez une nouvelle version du déploiement (*Gérer les déploiements › Modifier › Nouvelle version*) pour garder la même URL.
@@ -56,7 +56,7 @@ L'app reprend la présentation de CapScope : barre latérale sur ordinateur (Ent
 - **Impôt estimé** (Dashboard) : impôt fédéral et du Québec, RRQ et RQAP d'un travailleur autonome sur le profit net, à ce jour et en projection de fin d'année ; % à mettre de côté sur chaque paiement ; taux marginal ; effet d'une dépense de 1 000 $ ou d'un REER de 1 000 $ ; distance au palier inférieur. Les paliers, taux et maximums sont dans l'onglet Paramètres (clés IMPOT_*, RRQ_*, RQAP_*, FSS_TAUX) : mettez-les à jour chaque janvier. Estimation seulement (pas de DPA, d'autres revenus ni d'acomptes déjà versés).
 - **Versements d'impôt et REER** (Dashboard, sous l'impôt estimé) : entrez vos acomptes provisionnels (ARC, Revenu Québec) et vos cotisations REER pour l'année d'impôt affichée. Le REER réduit le revenu imposable ; les acomptes donnent le reste à payer, séparé ARC / Revenu Québec. Données dans l'onglet « Impôts versés » (créé au premier usage).
 - **Kilométrage** : ajoutez un trajet en quelques secondes. Une destination déjà utilisée reprend sa distance, son motif et l'aller-retour. Notez l'odomètre au début et à la fin de l'année (ou la lecture actuelle) pour obtenir le % d'usage affaires du véhicule.
-- **Revenu** : formulaire simple (TPS/TVQ calculées). Ou directement dans l'onglet Revenus, ou via un Google Form (*Factures › Créer le formulaire de revenus*).
+- **Revenu** : formulaire simple (TPS/TVQ calculées). Ou directement dans l'onglet Revenus, ou via un Google Form (*Valmo Balance › Créer le formulaire de revenus*).
 
 ### Quand une facture passe « À vérifier »
 
@@ -73,7 +73,7 @@ Total ≠ sous-total + TPS + TVQ (au-delà de la `TOLERANCE`), confiance de lect
 | **Taxes par trimestre** | Par trimestre : TPS/TVQ perçues − CTI/RTI = **à remettre**, échéance (fin du trimestre + `DELAI_ECHEANCE_MOIS`), état. Plus : **à mettre de côté pour le trimestre en cours** et montant du trimestre précédent. |
 | **Paramètres** | Taux, tolérance, seuil de confiance, délai, modèle et effort Claude, et la table des catégories (% déductible, % CTI/RTI, % usage par défaut, ligne T2125, poste TP-80-V, indice de lecture). **Tout est modifiable** : les formules et la lecture automatique s'y réfèrent. |
 
-Les colonnes calculées tiennent dans une formule placée dans l'en-tête (`={"titre"; ARRAYFORMULA(...)}`) : n'écrivez pas dans ces colonnes. Si vous supprimez l'en-tête par erreur, relancez *Factures › Installer / réparer* (vos données sont conservées ; seuls le Dashboard et Taxes par trimestre, entièrement calculés, sont reconstruits).
+Les colonnes calculées tiennent dans une formule placée dans l'en-tête (`={"titre"; ARRAYFORMULA(...)}`) : n'écrivez pas dans ces colonnes. Si vous supprimez l'en-tête par erreur, relancez *Valmo Balance › Installer / réparer* (vos données sont conservées ; seuls le Dashboard et Taxes par trimestre, entièrement calculés, sont reconstruits).
 
 ### Règles fiscales appliquées (paramétrables)
 

@@ -1,4 +1,4 @@
-// Premier lancement : appairage avec le classeur (code QR affiché par « Factures › Appairer l'app iPhone »).
+// Premier lancement : appairage avec le classeur (code QR affiché par « Valmo Balance › Appairer l'app iPhone »).
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -51,7 +51,7 @@ export function Appairage({ onAppaire }: { onAppaire: (c: Config) => void }) {
         </View>
         <T poids="titre" taille={26} style={{ marginBottom: 8 }}>Relier l'app à votre classeur</T>
         <T couleur="textMuted" style={{ marginBottom: 20, lineHeight: 20 }}>
-          Sur l'ordinateur, ouvrez votre Google Sheet, puis menu Factures › Appairer l'app iPhone. Un code QR s'affiche : scannez-le.
+          Sur l'ordinateur, ouvrez votre Google Sheet, puis menu Valmo Balance › Appairer l'app iPhone. Un code QR s'affiche : scannez-le.
         </T>
         {erreur ? <Bandeau type="err" icone="!" titre={erreur} /> : null}
         <Bouton titre="Scanner le code" icone="camera" variante="principal" onPress={ouvrirScan} chargement={verif && scan === false && !texte} />
@@ -60,7 +60,7 @@ export function Appairage({ onAppaire }: { onAppaire: (c: Config) => void }) {
           <Bouton titre="Valider le code" onPress={() => essayer(texte)} desactive={!texte.trim()} chargement={verif && !!texte} />
         </Carte>
         <T couleur="textFaint" taille={12} style={{ lineHeight: 18 }}>
-          Le code reste dans le trousseau sécurisé de l'iPhone. Si vous perdez le téléphone, menu Factures › Révoquer l'app iPhone.
+          Le code reste dans le trousseau sécurisé de l'iPhone. Si vous perdez le téléphone, menu Valmo Balance › Révoquer l'app iPhone.
         </T>
       </ScrollView>
 

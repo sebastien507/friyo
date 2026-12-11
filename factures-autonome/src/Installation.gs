@@ -30,7 +30,7 @@ function installer() {
   installerDeclencheur_();
 
   const msg = 'Installation terminée.\n\n' +
-    '1. Définissez la clé API Claude (menu Factures).\n' +
+    '1. Définissez la clé API Claude (menu Valmo Balance).\n' +
     '2. Déployez l\'app web : Déployer › Nouveau déploiement › Application Web.\n' +
     '3. Déposez vos factures dans le dossier Drive « ' + DOSSIERS.A_TRAITER + ' » ou via l\'app.\n\n' +
     'Classeur : ' + ss.getUrl();

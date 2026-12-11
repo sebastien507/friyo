@@ -38,7 +38,7 @@ function installer() {
   installerDeclencheur_();
 
   const msg = 'Installation terminée.\n\n' +
-    '1. Définissez la clé API Claude (menu Factures).\n' +
+    '1. Définissez la clé API Claude (menu Valmo Balance).\n' +
     '2. Déployez l\'app web : Déployer › Nouveau déploiement › Application Web.\n' +
     '3. Déposez vos factures dans le dossier Drive « ' + DOSSIERS.A_TRAITER + ' » ou via l\'app.\n\n' +
     'Classeur : ' + ss.getUrl();
@@ -1138,7 +1138,7 @@ function formaterDate_(d) {
  */
 function informer_(msg, ss) {
   console.log(msg);
-  try { (ss || ss_()).toast(String(msg).slice(0, 300), 'Factures', 15); } catch (e) { /* pas de classeur ouvert */ }
+  try { (ss || ss_()).toast(String(msg).slice(0, 300), 'Valmo Balance', 15); } catch (e) { /* pas de classeur ouvert */ }
 }
 
 // ======================================================== Claude.gs
@@ -1156,7 +1156,7 @@ const TAILLE_MAX_PDF = 30 * 1024 * 1024;
 function cleApi_() {
   const cle = props_().getProperty(PROP.CLE_API);
   if (!cle) {
-    const e = new Error('Clé API Claude absente. Menu Factures › Définir la clé API Claude, ou propriété de script ANTHROPIC_API_KEY.');
+    const e = new Error('Clé API Claude absente. Menu Valmo Balance › Définir la clé API Claude, ou propriété de script ANTHROPIC_API_KEY.');
     e.code = 'CLE_MANQUANTE';
     throw e;
   }
@@ -2220,7 +2220,7 @@ function revoquerIphone() {
  */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Factures')
+  SpreadsheetApp.getUi().createMenu('Valmo Balance')
     .addItem('Traiter les factures maintenant', 'traiterMaintenant')
     .addItem('Ouvrir l\'application web', 'ouvrirApp')
     .addSeparator()

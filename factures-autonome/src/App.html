@@ -653,7 +653,13 @@
     const majNoteKm = () => {
       const vehicule = select.value === ETAT.categorieVehicule && typeof ETAT.pctVehicule === 'number';
       noteKm.hidden = !vehicule;
-      if (vehicule) noteKm.textContent = '🚗 Le registre kilométrique (' + Math.round(ETAT.pctVehicule * 100) + ' % cette année) remplace ce % dans les calculs.';
+      if (vehicule) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'chip'); svg.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#chip-vehicule'); svg.appendChild(use);
+        noteKm.replaceChildren(svg, ' Le registre kilométrique (' + Math.round(ETAT.pctVehicule * 100) + ' % cette année) remplace ce % dans les calculs.');
+      }
     };
     select.addEventListener('change', () => {
       const c = ETAT.categories.find((x) => x.nom === select.value);
