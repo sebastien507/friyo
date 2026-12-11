@@ -15,6 +15,11 @@ function verifierAcces_() {
   if (ACCES_MOBILE_) return;
   const actif = Session.getActiveUser().getEmail();
   const proprietaire = Session.getEffectiveUser().getEmail();
+  if (!proprietaire) {
+    // Sans l'autorisation userinfo.email (appsscript.json), Google renvoie une adresse vide.
+    throw new Error('Accès refusé : autorisation « adresse courriel » manquante. Mettez à jour appsscript.json, ' +
+      'exécutez une fonction depuis l\'éditeur pour accepter la nouvelle autorisation, puis publiez une nouvelle version.');
+  }
   if (!actif || actif !== proprietaire) throw new Error('Accès refusé');
 }
 

@@ -5,7 +5,8 @@
 
 function doGet() {
   try { verifierAcces_(); } catch (e) {
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Accès refusé.</p>').setTitle('Factures');
+    const texte = String(e.message).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;max-width:520px;margin:40px auto;line-height:1.5">' + texte + '</p>').setTitle('Factures');
   }
   const page = HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Factures')

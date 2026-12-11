@@ -1329,7 +1329,8 @@ function traiterMaintenant() {
 
 function doGet() {
   try { verifierAcces_(); } catch (e) {
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Accès refusé.</p>').setTitle('Factures');
+    const texte = String(e.message).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;max-width:520px;margin:40px auto;line-height:1.5">' + texte + '</p>').setTitle('Factures');
   }
   const page = HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Factures')
@@ -1807,6 +1808,11 @@ function verifierAcces_() {
   if (ACCES_MOBILE_) return;
   const actif = Session.getActiveUser().getEmail();
   const proprietaire = Session.getEffectiveUser().getEmail();
+  if (!proprietaire) {
+    // Sans l'autorisation userinfo.email (appsscript.json), Google renvoie une adresse vide.
+    throw new Error('Accès refusé : autorisation « adresse courriel » manquante. Mettez à jour appsscript.json, ' +
+      'exécutez une fonction depuis l\'éditeur pour accepter la nouvelle autorisation, puis publiez une nouvelle version.');
+  }
   if (!actif || actif !== proprietaire) throw new Error('Accès refusé');
 }
 
