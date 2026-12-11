@@ -1,7 +1,7 @@
 // Factures – app iPhone (Expo). Coquille : en-tête, onglets du bas, rafraîchissement, toasts.
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, useFonts } from '@expo-google-fonts/geist';
-import { GeistMono_500Medium, GeistMono_700Bold, GeistMono_800ExtraBold } from '@expo-google-fonts/geist-mono';
-import { Outfit_300Light, Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, useFonts } from '@expo-google-fonts/geist';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
+import { Outfit_300Light, Outfit_500Medium } from '@expo-google-fonts/outfit';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,7 +29,7 @@ const ONGLETS: { id: Onglet; icone: NomIconeNav; libelle: string }[] = [
 ];
 
 export default function App() {
-  const [polices] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold, GeistMono_500Medium, GeistMono_700Bold, GeistMono_800ExtraBold, Outfit_300Light, Outfit_800ExtraBold });
+  const [polices] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium, Outfit_300Light, Outfit_500Medium });
   const [config, setConfig] = useState<Config | null | undefined>(undefined);
 
   useEffect(() => { lireConfig().then(setConfig).catch(() => setConfig(null)); }, []);
@@ -99,7 +99,7 @@ function Coquille({ config, onDeconnecte }: { config: Config; onDeconnecte: () =
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions({ options, destructiveButtonIndex: 1, cancelButtonIndex: 2 }, choisir);
     } else {
-      Alert.alert('Factures', undefined, [
+      Alert.alert('Valmo Balance', undefined, [
         { text: options[0], onPress: () => choisir(0) }, { text: options[1], style: 'destructive', onPress: () => choisir(1) }, { text: options[2], style: 'cancel' },
       ]);
     }

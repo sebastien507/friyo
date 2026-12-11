@@ -95,11 +95,12 @@ export const police = {
   regulier: 'Geist_400Regular',
   moyen: 'Geist_500Medium',
   semi: 'Geist_600SemiBold',
-  gras: 'Geist_700Bold',
-  extra: 'Geist_800ExtraBold',
-  titre: 'Outfit_800ExtraBold',
-  chiffres: 'GeistMono_800ExtraBold',
-  etiquette: 'GeistMono_700Bold',
+  // Graisses Valmo : Geist 400–600, Geist Mono 400–500, Outfit 300–500.
+  gras: 'Geist_600SemiBold',
+  extra: 'Geist_600SemiBold',
+  titre: 'Outfit_500Medium',
+  chiffres: 'GeistMono_500Medium',
+  etiquette: 'GeistMono_500Medium',
   badge: 'GeistMono_500Medium',
   /** Mot d'outil du logo (« Balance ») : Outfit Light, comme dans la marque produit Valmo. */
   marque: 'Outfit_300Light',

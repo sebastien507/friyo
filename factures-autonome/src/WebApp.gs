@@ -6,17 +6,17 @@
 function doGet() {
   try { verifierAcces_(); } catch (e) {
     const texte = String(e.message).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;max-width:520px;margin:40px auto;line-height:1.5">' + texte + '</p>').setTitle('Factures');
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;max-width:520px;margin:40px auto;line-height:1.5">' + texte + '</p>').setTitle('Valmo Balance');
   }
   const page = HtmlService.createTemplateFromFile('Index').evaluate()
-    .setTitle('Factures')
+    .setTitle('Valmo Balance')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
   // Balises permettant « Ajouter à l'écran d'accueil » en plein écran.
   [
     ['viewport', 'width=device-width, initial-scale=1, viewport-fit=cover'],
     ['mobile-web-app-capable', 'yes'],
     ['apple-mobile-web-app-capable', 'yes'],
-    ['apple-mobile-web-app-title', 'Factures'],
+    ['apple-mobile-web-app-title', 'Valmo Balance'],
     ['apple-mobile-web-app-status-bar-style', 'default'],
   ].forEach(function (m) {
     try { page.addMetaTag(m[0], m[1]); } catch (e) { /* balise non autorisée : ignorée */ }

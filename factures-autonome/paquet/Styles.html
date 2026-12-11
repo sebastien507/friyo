@@ -1,6 +1,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;700;800&family=Outfit:wght@300;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Outfit:wght@300;500&display=swap" rel="stylesheet">
 <style>
   /* brand/valmo-tokens.css (édition 01, décembre 2026) */
   :root {
@@ -146,6 +146,7 @@
   }
   a { color: var(--accent); }
   button { font-family: inherit; }
+  b, strong { font-weight: 600; }  /* graisses Valmo : Geist 400–600, Geist Mono 400–500, Outfit 300–500 */
 
   /* ---------- Coquille : barre latérale (ordinateur) / barre du bas (téléphone) ---------- */
   .coquille { display: flex; min-height: 100vh; }
@@ -156,7 +157,7 @@
   }
   .logo { display: flex; align-items: center; gap: 10px; padding: 20px; }
   .logo svg { color: var(--logo); flex: none; }
-  .logo span { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+  .logo span { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .logo .valmo-mark { --h: 24px; height: 26px; align-items: center; }
   .logo .valmo-mark svg { width: calc(var(--h) * 306 / 94); overflow: visible; }
   .logo .valmo-mark span { font: 300 calc(var(--h) * 1.10)/1 var(--valmo-display); letter-spacing: -0.01em; top: calc(var(--h) * .165 - var(--h) * .10); }
@@ -206,10 +207,10 @@
   .vue { display: none; }
   .vue.active { display: block; }
   .titre-page { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  h1 { margin: 0; font-family: var(--valmo-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  h1 { margin: 0; font-family: var(--valmo-display); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
   .sous-titre { margin-top: 2px; color: var(--text-muted); font-size: 13px; }
-  h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
-  .etiquette { font-family: var(--valmo-figures); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+  h2 { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
+  .etiquette { font-family: var(--valmo-figures); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
   .etiquette .opt { text-transform: none; font-weight: 400; color: var(--text-faint); letter-spacing: 0; }
   .faible { color: var(--text-faint); }
   .attenue { color: var(--text-muted); }
@@ -218,9 +219,9 @@
   .carte + .carte { margin-top: 12px; }
   .grille-dash > .carte { margin-top: 0; }
   .tuile { background: var(--banner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 0; }
-  .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bandeau { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 12px 16px; border: 1px solid; }
-  .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+  .bandeau .rond { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; flex: none; }
   .bandeau strong { display: block; font-size: 12px; }
   .bandeau small { font-size: 11px; }
   .bandeau.ok { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
@@ -248,7 +249,7 @@
   .btn.carre { width: 32px; height: 32px; padding: 0; border-radius: 9px; color: var(--text-muted); }
   .btn-principal {
     display: block; width: 100%; border: 0; border-radius: 12px; padding: 12px 32px;
-    background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; cursor: pointer;
+    background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 600; cursor: pointer;
     box-shadow: 0 6px 16px -6px rgba(var(--accent-shadow), .55);
   }
   .btn-principal:hover { opacity: .9; }
@@ -260,7 +261,7 @@
 
   .badge { background: var(--valmo-badge-bg); color: var(--valmo-badge-fg); box-shadow: 0 0 0 2px var(--valmo-badge-ring); border-radius: 999px; font-family: var(--valmo-figures); font-size: 11px; font-weight: 500; padding: 1px 6px; line-height: 16px; }
   .point { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
-  .puce { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+  .puce { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; border: 1px solid transparent; }
   .puce.ok { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
   .puce.att { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
   .puce.err { background: var(--alert-bg); color: var(--alert-text); border-color: var(--alert-border); }
@@ -283,7 +284,7 @@
   .gros-bouton {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     width: 100%; min-height: 150px; margin-bottom: 12px; border-radius: 14px;
-    background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700; cursor: pointer; user-select: none;
+    background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 600; cursor: pointer; user-select: none;
     box-shadow: 0 10px 24px -10px rgba(var(--accent-shadow), .6);
   }
   .gros-bouton .ico { font-size: 40px; line-height: 1; }
@@ -306,7 +307,7 @@
   .recente.selection { border-color: var(--accent); background: var(--accent-soft); }
   .btn-danger { color: var(--cat-red); border-color: var(--alert-border); }
   .btn-danger.confirmer { background: var(--cat-red); color: #fff; border-color: var(--cat-red); }
-  .recente .km { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .recente .km { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
   .ligne-fichier { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-soft); font-size: 13px; }
   .ligne-fichier:first-child { border-top: 0; }
   .ligne-fichier .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -326,9 +327,9 @@
   .legende i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
   .ligne-liste { padding: 10px 0; border-top: 1px solid var(--border-soft); }
   .ligne-liste:first-of-type { border-top: 0; padding-top: 0; }
-  .ligne-liste .haut { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .ligne-liste .haut { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .ligne-liste .haut .nom { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .ligne-liste .montant { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ligne-liste .montant { font-family: var(--valmo-figures); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ligne-liste small { display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint); }
   .texte-copier { font-family: inherit; line-height: 1.6; white-space: pre-wrap; background: var(--surface-alt); border-radius: 8px; padding: 10px 12px; font-size: 12px; margin: 0 0 10px; }
 

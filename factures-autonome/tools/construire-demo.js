@@ -291,7 +291,7 @@ const tete = (page.match(/<head>([\s\S]*?)<\/head>/) || [])[1] || '';
 const corps = (page.match(/<body>([\s\S]*?)<\/body>/) || [])[1] || '';
 const sansBase = tete.replace(/<base[^>]*>\s*/, '').replace(/<meta charset[^>]*>\s*/, '');
 const contenu = [
-  '<title>Démo Factures</title>',
+  '<title>Démo Valmo Balance</title>',
   '<meta name="claude:viewport-fit-sides" content="cover">',
   sansBase.trim(),
   styleDemo,
