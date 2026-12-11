@@ -244,3 +244,88 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   r.benefice = arrondir2_(r.revenus - r.deductible);
   return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
 }
+
+// ---------------------------------------------------------------- Estimation de l'impôt (Québec + fédéral)
+
+/** Impôt progressif : paliers = seuils croissants, taux = un de plus que de seuils. */
+function impotParPaliers_(revenu, paliers, taux) {
+  let total = 0;
+  let bas = 0;
+  for (let i = 0; i < taux.length; i++) {
+    const haut = i < paliers.length ? paliers[i] : Infinity;
+    if (revenu > bas) total += (Math.min(revenu, haut) - bas) * taux[i];
+    bas = haut;
+  }
+  return total;
+}
+
+/**
+ * Estimation de l'impôt d'un travailleur autonome au Québec, à partir du revenu net d'entreprise.
+ * Simplifications : aucun autre revenu ni crédit que le montant personnel de base et les
+ * cotisations RRQ/RQAP ; pas de DPA ; pas d'acomptes déjà versés.
+ * @param {number} revenuNet  Revenus − dépenses déductibles.
+ * @param {Object} f          Paramètres fiscaux (lireParams_().fiscal).
+ * @param {number=} reductionImposable  Déduction supplémentaire (ex. REER), qui ne change pas les cotisations.
+ */
+function calculerImpots_(revenuNet, f, reductionImposable) {
+  const r = Math.max(0, Number(revenuNet) || 0);
+  const gainsCotisables = Math.max(0, Math.min(r, f.rrqMga) - f.rrqExemption);
+  const rrqBase = gainsCotisables * f.rrqTauxBase;
+  const rrqSupp1 = gainsCotisables * f.rrqTauxSupp1;
+  const rrqSupp2 = Math.max(0, Math.min(r, f.rrqMsga) - f.rrqMga) * f.rrqTauxSupp2;
+  const rrq = rrqBase + rrqSupp1 + rrqSupp2;
+  const rqap = Math.min(r, f.rqapMax) * f.rqapTaux;
+
+  // Part « employeur » et cotisations supplémentaires : déduites du revenu.
+  // Part « employé » de base : crédit d'impôt au taux le plus bas.
+  const deductionCotisations = rrqBase / 2 + rrqSupp1 + rrqSupp2 + rqap / 2;
+  const creditCotisations = rrqBase / 2 + rqap / 2;
+  const imposable = Math.max(0, r - deductionCotisations - (reductionImposable || 0));
+
+  const fedBase = Math.max(0, impotParPaliers_(imposable, f.fedPaliers, f.fedTaux) - (f.fedMontantPersonnel + creditCotisations) * f.fedTaux[0]);
+  const federal = fedBase * (1 - f.abattementQc);
+  const quebec = Math.max(0, impotParPaliers_(imposable, f.qcPaliers, f.qcTaux) - (f.qcMontantPersonnel + creditCotisations) * f.qcTaux[0]);
+  const fss = r * (f.fssTaux || 0);
+
+  const impots = federal + quebec + fss;
+  return {
+    revenuNet: arrondir2_(r), imposable: arrondir2_(imposable),
+    federal: arrondir2_(federal), quebec: arrondir2_(quebec), fss: arrondir2_(fss),
+    rrq: arrondir2_(rrq), rqap: arrondir2_(rqap),
+    impots: arrondir2_(impots), total: arrondir2_(impots + rrq + rqap),
+  };
+}
+
+/**
+ * Estimation complète pour le Dashboard : montants, taux marginal, effet d'une dépense ou d'un REER,
+ * distance au palier inférieur.
+ * @param {number} revenuNet
+ * @param {number} revenusBruts  Revenus avant taxes (pour le % à mettre de côté).
+ */
+function estimerImpots_(revenuNet, revenusBruts, f) {
+  const e = calculerImpots_(revenuNet, f);
+  const total = function (rn, reer) { return calculerImpots_(rn, f, reer).total; };
+  const r = e.revenuNet;
+
+  // Taux marginal combiné (impôts + cotisations) sur les 100 prochains dollars.
+  const marginal = (total(r + 100) - e.total) / 100;
+  const economieDepense1000 = arrondir2_(e.total - total(Math.max(0, r - 1000)));
+  const economieReer1000 = arrondir2_(e.total - total(r, Math.min(1000, e.imposable)));
+
+  // Palier inférieur le plus proche (fédéral ou Québec) sous le revenu imposable.
+  const seuils = f.fedPaliers.concat(f.qcPaliers).filter(function (s) { return s < e.imposable; });
+  let palier = null;
+  if (seuils.length) {
+    const seuil = Math.max.apply(null, seuils);
+    palier = { seuil: seuil, ecart: arrondir2_(e.imposable - seuil) };
+  }
+
+  e.tauxMarginal = Math.round(marginal * 1000) / 1000;
+  e.tauxMoyen = r > 0 ? Math.round((e.total / r) * 1000) / 1000 : 0;
+  e.pctAMettreDeCote = revenusBruts > 0 ? Math.round((e.total / revenusBruts) * 1000) / 1000 : 0;
+  e.economieDepense1000 = economieDepense1000;
+  e.economieReer1000 = economieReer1000;
+  e.palier = palier;
+  e.acomptesProbables = e.quebec + e.rrq + e.rqap > 1800 || e.federal > 1800;
+  return e;
+}

@@ -44,8 +44,13 @@ const API = {
     { date: '2026-11-26', fournisseur: 'Resto Le Coin', categorie: 'Repas et représentation', total: 52.5, statut: 'À vérifier' },
     { date: '2026-11-25', fournisseur: 'Vidéotron', categorie: 'Télécommunications', total: 86.23, statut: 'OK' },
   ],
-  apiDashboard: (annee) => Object.assign(agregerAnnee_(DEPENSES, REVENUS, P, annee),
-    { aVerifier: AV.length, echeances: ['2026-04-30', '2026-07-31', '2026-10-31', '2027-01-31'] }),
+  apiDashboard: (annee) => {
+    const r = Object.assign(agregerAnnee_(DEPENSES, REVENUS, P, annee), { aVerifier: AV.length, echeances: ['2026-04-30', '2026-07-31', '2026-10-31', '2027-01-31'] });
+    r.impots = Object.assign(estimerImpots_(r.totaux.benefice, r.totaux.revenus, { annee: 2026, fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
+    qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,
+    rrqTauxSupp2: 0.08, rrqExemption: 3500, rrqMga: 74600, rrqMsga: 85000, rqapTaux: 0.00764, rqapMax: 103000, fssTaux: 0 }), { anneeParametres: 2026 });
+    return r;
+  },
   apiTeleverser: (f) => ({ id: 'id-' + f.nom, nom: f.nom }),
   apiTraiter: () => ({ statut: 'À vérifier', depense: { fournisseur: 'Bureau en Gros', total: 45.2 },
     facture: { ligne: 9, fichierId: 'f9', date: '2026-11-28', fournisseur: 'Bureau en Gros', categorie: 'Fournitures et frais de bureau',
@@ -115,6 +120,8 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   await page.waitForSelector('#dashContenu .grille-dash');
   assert.strictEqual(await page.locator('#dashContenu svg rect').count() > 5, true);
   assert.ok((await page.textContent('#dashContenu')).includes('Véhicule'));
+  assert.ok((await page.textContent('#dashContenu')).includes('Impôt estimé 2026'));
+  assert.ok((await page.textContent('#dashContenu')).includes('non cumulatif'));
   if (captures) await page.screenshot({ path: path.join(captures, 'mobile-dashboard.png') });
 
   // À vérifier : écart détecté puis corrigé en un clic

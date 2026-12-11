@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const src = path.join(__dirname, '..', 'src');
 const code = ['Config.gs', 'Logique.gs'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, kmComptes_, pctUsageVehicule_, appliquerConfirmation_, idDossierDrive_, STATUT })');
+const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, kmComptes_, pctUsageVehicule_, appliquerConfirmation_, idDossierDrive_, impotParPaliers_, calculerImpots_, estimerImpots_, STATUT })');
 
 const P = {
   tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, seuilConfiance: 0.75, categorieDefaut: 'Autres dépenses',
@@ -183,6 +183,39 @@ test('dossier de classement : lien, ID ou nom', () => {
   assert.strictEqual(L.idDossierDrive_('1vN9rBX81ssY23pTvco4Og2-1Y9Wb8666'), '1vN9rBX81ssY23pTvco4Og2-1Y9Wb8666');
   assert.strictEqual(L.idDossierDrive_('Dépenses 2026'), null);
   assert.strictEqual(L.idDossierDrive_(''), null);
+});
+
+const F2026 = { fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
+  qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,
+  rrqTauxSupp2: 0.08, rrqExemption: 3500, rrqMga: 74600, rrqMsga: 85000, rqapTaux: 0.00764, rqapMax: 103000, fssTaux: 0 };
+
+test('impôt progressif par paliers', () => {
+  assert.strictEqual(Math.round(L.impotParPaliers_(50000, [54345, 108680, 132245], [0.14, 0.19, 0.24, 0.2575]) * 100) / 100, 7000);
+  assert.strictEqual(Math.round(L.impotParPaliers_(60000, [54345, 108680, 132245], [0.14, 0.19, 0.24, 0.2575]) * 100) / 100, 7608.3 + 1074.45);
+});
+
+test('cotisations RRQ et RQAP du travailleur autonome (maximums 2026)', () => {
+  const e = L.calculerImpots_(150000, F2026);
+  assert.strictEqual(e.rrq, Math.round(((74600 - 3500) * 0.126 + (85000 - 74600) * 0.08) * 100) / 100); // 8 958,60 + 832
+  assert.strictEqual(e.rqap, 786.92);
+});
+
+test('aucun impôt sous les montants personnels, mais des cotisations', () => {
+  const e = L.calculerImpots_(15000, F2026);
+  assert.strictEqual(e.federal, 0);
+  assert.strictEqual(e.quebec, 0);
+  assert.ok(e.rrq > 0);
+});
+
+test('estimation : plausible, croissante, et effet d\'une dépense ou d\'un REER', () => {
+  const a = L.estimerImpots_(80000, 100000, F2026);
+  const b = L.estimerImpots_(100000, 120000, F2026);
+  assert.ok(b.total > a.total);
+  assert.ok(b.tauxMoyen > 0.28 && b.tauxMoyen < 0.38, String(b.tauxMoyen)); // ordre de grandeur d'un autonome à 100 k$ au Québec
+  assert.ok(a.tauxMarginal > 0.35 && a.tauxMarginal < 0.5);
+  assert.ok(a.economieDepense1000 > a.economieReer1000); // une dépense réduit aussi le RRQ, pas le REER
+  assert.strictEqual(a.palier.seuil, 58523);
+  assert.strictEqual(a.pctAMettreDeCote, Math.round((a.total / 100000) * 1000) / 1000);
 });
 
 test('taxesRevenu_ selon l\'option', () => {

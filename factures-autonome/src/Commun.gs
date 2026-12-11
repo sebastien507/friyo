@@ -56,8 +56,34 @@ function lireParams_() {
     modele: String(valeurs.MODELE_CLAUDE || 'claude-opus-5-5').trim(),
     effort: String(valeurs.EFFORT_CLAUDE || 'low').trim().toLowerCase(),
     categories: categories,
+    fiscal: {
+      annee: num_(valeurs.IMPOT_ANNEE_PARAMETRES, 2026),
+      fedPaliers: liste_(valeurs.IMPOT_FED_PALIERS, [58523, 117045, 181440, 258482]),
+      fedTaux: liste_(valeurs.IMPOT_FED_TAUX, [14, 20.5, 26, 29, 33]).map(function (t) { return t / 100; }),
+      fedMontantPersonnel: num_(valeurs.IMPOT_FED_MONTANT_PERSONNEL, 16452),
+      abattementQc: num_(valeurs.IMPOT_ABATTEMENT_QC, 0.165),
+      qcPaliers: liste_(valeurs.IMPOT_QC_PALIERS, [54345, 108680, 132245]),
+      qcTaux: liste_(valeurs.IMPOT_QC_TAUX, [14, 19, 24, 25.75]).map(function (t) { return t / 100; }),
+      qcMontantPersonnel: num_(valeurs.IMPOT_QC_MONTANT_PERSONNEL, 18952),
+      rrqTauxBase: num_(valeurs.RRQ_TAUX_BASE, 0.106),
+      rrqTauxSupp1: num_(valeurs.RRQ_TAUX_SUPP1, 0.02),
+      rrqTauxSupp2: num_(valeurs.RRQ_TAUX_SUPP2, 0.08),
+      rrqExemption: num_(valeurs.RRQ_EXEMPTION, 3500),
+      rrqMga: num_(valeurs.RRQ_MGA, 74600),
+      rrqMsga: num_(valeurs.RRQ_MSGA, 85000),
+      rqapTaux: num_(valeurs.RQAP_TAUX_AUTONOME, 0.00764),
+      rqapMax: num_(valeurs.RQAP_MAX, 103000),
+      fssTaux: num_(valeurs.FSS_TAUX, 0),
+    },
   };
   return CACHE_PARAMS_;
+}
+
+/** « 58523;117045 » -> [58523, 117045] ; sinon la valeur par défaut. */
+function liste_(v, defaut) {
+  if (v === '' || v === null || v === undefined) return defaut;
+  const l = String(v).split(/[;|]/).map(function (x) { return versNombre_(x.trim()); });
+  return l.length && l.every(function (x) { return x !== null; }) ? l : defaut;
 }
 
 function num_(v, defaut) {

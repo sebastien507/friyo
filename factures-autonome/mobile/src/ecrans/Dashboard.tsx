@@ -49,8 +49,11 @@ export function Dashboard() {
             <Graphique mois={d.mois} />
           </Carte>
 
+          {d.impots ? <CarteImpots d={d} /> : null}
+
           <Carte>
-            <T poids="gras" taille={13} style={{ marginBottom: 6 }}>TPS + TVQ à remettre : {argent(d.totaux.net)}</T>
+            <T poids="gras" taille={13} style={{ marginBottom: 2 }}>TPS + TVQ à remettre par trimestre</T>
+            <T couleur="textFaint" taille={11} style={{ marginBottom: 6 }}>Chaque montant ne compte que son trimestre (non cumulatif). Total de l'année : {argent(d.totaux.net)}.</T>
             {d.trimestres.map((q, i) => {
               const ech = d.echeances[i];
               const vide = !q.percues && !q.payees;
@@ -92,6 +95,55 @@ export function Dashboard() {
         </>
       )}
     </View>
+  );
+}
+
+const pctTexte = (x: number) => (Math.round(x * 1000) / 10).toLocaleString('fr-CA') + ' %';
+
+function CarteImpots({ d }: { d: Donnees }) {
+  const e = d.impots!;
+  const p = d.impotsProjection;
+  const ligne = (libelle: string, montant: number, premier?: boolean) => (
+    <LigneListe premier={premier}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+        <T style={{ flex: 1 }}>{libelle}</T>
+        <T poids="gras" style={{ fontVariant: ['tabular-nums'] }}>{argent(montant)}</T>
+      </View>
+    </LigneListe>
+  );
+  return (
+    <Carte>
+      <T poids="gras" taille={13}>Impôt estimé {d.annee}</T>
+      <T couleur="textFaint" taille={11} style={{ marginTop: 2, marginBottom: 10 }}>
+        Travailleur autonome au Québec, règles {e.anneeParametres ?? d.annee}. Profit net à ce jour : {argent(e.revenuNet)}.
+      </T>
+      <Tuiles>
+        <Tuile etiquette="Total à ce jour" valeur={argent(e.total)} />
+        <Tuile etiquette="À mettre de côté" valeur={pctTexte(e.pctAMettreDeCote)} />
+        {p ? <Tuile etiquette={'Projection fin ' + d.annee} valeur={argent(p.total)} /> : null}
+        <Tuile etiquette="Taux marginal" valeur={pctTexte(e.tauxMarginal)} />
+      </Tuiles>
+      {ligne('Impôt fédéral (après abattement)', e.federal, true)}
+      {ligne('Impôt du Québec', e.quebec)}
+      {ligne('RRQ (employé + employeur)', e.rrq)}
+      {ligne('RQAP', e.rqap)}
+      <Etiquette style={{ marginTop: 12, marginBottom: 6 }}>Pour réduire vos impôts</Etiquette>
+      <T taille={13} style={{ marginBottom: 6, lineHeight: 19 }}>
+        1 000 $ de dépense d'affaires de plus ≈ {argent(e.economieDepense1000)} en moins, mais vous coûte quand même {argent(1000 - e.economieDepense1000)}.
+      </T>
+      <T taille={13} style={{ marginBottom: 6, lineHeight: 19 }}>
+        1 000 $ en REER ≈ {argent(e.economieReer1000)} d'impôt en moins, et l'argent reste à vous.
+      </T>
+      {e.palier ? (
+        <T taille={13} style={{ marginBottom: 6, lineHeight: 19 }}>
+          Environ {argent(e.palier.ecart)} de déductions vous feraient passer sous le palier de {argent(e.palier.seuil)}.
+        </T>
+      ) : null}
+      {e.acomptesProbables ? <T taille={13} style={{ marginBottom: 6, lineHeight: 19 }}>Des acomptes provisionnels trimestriels seront probablement exigés l'an prochain.</T> : null}
+      <T couleur="textFaint" taille={11} style={{ marginTop: 4 }}>
+        Estimation : sans autres revenus, DPA, crédits autres que le montant de base ni acomptes versés. Validez avec votre comptable.
+      </T>
+    </Carte>
   );
 }
 

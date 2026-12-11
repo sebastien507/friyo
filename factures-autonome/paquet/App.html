@@ -289,8 +289,12 @@
           h('div', { class: 'legende' },
             h('span', {}, h('i', { style: { background: 'var(--cat-green)' } }), 'Entrées (revenus)'),
             h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Sorties (dépenses)'))),
-        h('div', { class: 'carte' }, h('h2', {}, 'TPS + TVQ à remettre — ' + fmt(t.net)), ...listeTrimestres(d)),
+        h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
+          h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
+            'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
+          ...listeTrimestres(d)),
         h('div', { class: 'carte' }, h('div', { class: 'etiquette', style: { marginBottom: '14px' } }, 'Par catégorie'), ...listeCategories(d))),
+      d.impots ? carteImpots(d) : null,
       carteDeclaration(d));
   }
 
@@ -344,6 +348,51 @@
         h('div', { class: 'barre' }, h('i', { style: { width: pct + '%', background: couleur } })),
         h('small', {}, 'Déductible ' + fmt(c.deductible) + (c.t2125 ? ' · ligne ' + c.t2125 : '') + ' · taxes récupérées exclues'));
     });
+  }
+
+  function pctTexte(x) { return (Math.round(x * 1000) / 10).toLocaleString('fr-CA') + ' %'; }
+
+  function carteImpots(d) {
+    const e = d.impots;
+    const p = d.impotsProjection;
+    const tuile = (etiquette, valeur, sous) => h('div', { class: 'tuile' }, h('div', { class: 'etiquette' }, etiquette), h('div', { class: 'valeur' }, valeur),
+      sous ? h('div', { class: 'faible', style: { fontSize: '11px', marginTop: '2px' } }, sous) : null);
+    const ligne = (libelle, montant) => h('div', { class: 'ligne-liste' }, h('div', { class: 'haut', style: { marginBottom: 0 } },
+      h('span', { class: 'nom', style: { fontWeight: 500 } }, libelle), h('span', { class: 'montant' }, fmt(montant))));
+    const conseils = [
+      h('p', { style: { margin: '0 0 8px' } }, h('strong', {}, 'Taux marginal : ' + pctTexte(e.tauxMarginal)),
+        ' (impôts + RRQ/RQAP sur votre prochain dollar de profit).'),
+      h('p', { style: { margin: '0 0 8px' } }, '1 000 $ de dépense d\'affaires déductible de plus ≈ ', h('strong', {}, fmt(e.economieDepense1000)),
+        ' d\'impôts et cotisations en moins. Elle vous coûte quand même ' + fmt(1000 - e.economieDepense1000) + ' : ne dépensez que pour ce dont l\'entreprise a vraiment besoin.'),
+      h('p', { style: { margin: '0 0 8px' } }, '1 000 $ versés dans un REER ≈ ', h('strong', {}, fmt(e.economieReer1000)),
+        ' d\'impôt en moins, et l\'argent reste à vous (imposé au retrait). Souvent plus avantageux qu\'une dépense.'),
+    ];
+    if (e.palier) {
+      conseils.push(h('p', { style: { margin: '0 0 8px' } }, 'Palier : environ ', h('strong', {}, fmt(e.palier.ecart)),
+        ' de déductions (dépenses ou REER) vous feraient passer sous le palier de ' + fmt(e.palier.seuil) + ', où le taux d\'imposition baisse.'));
+    }
+    if (e.acomptesProbables) {
+      conseils.push(h('p', { style: { margin: '0 0 8px' } }, 'Avec ce montant, l\'ARC et Revenu Québec vous demanderont probablement des acomptes provisionnels trimestriels l\'an prochain.'));
+    }
+    return h('div', { class: 'carte', style: { marginTop: '12px' } },
+      h('h2', { style: { marginBottom: '4px' } }, 'Impôt estimé ' + d.annee),
+      h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
+        'Estimation pour un travailleur autonome au Québec, selon les règles ' + e.anneeParametres + ' (onglet Paramètres). Profit net à ce jour : ' + fmt(e.revenuNet) + '.'),
+      h('div', { class: 'grille-tuiles' },
+        tuile('Total à ce jour', fmt(e.total), 'impôts + RRQ + RQAP'),
+        tuile('À mettre de côté', pctTexte(e.pctAMettreDeCote), 'de chaque paiement reçu (avant taxes)'),
+        p ? tuile('Projection fin ' + d.annee, fmt(p.total), 'si le rythme actuel se maintient') : null,
+        tuile('Taux moyen', pctTexte(e.tauxMoyen), 'du profit net')),
+      h('div', { class: 'grille-dash', style: { gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' } },
+        h('div', {},
+          ligne('Impôt fédéral (après abattement du Québec)', e.federal),
+          ligne('Impôt du Québec', e.quebec),
+          ligne('RRQ (parts employé + employeur)', e.rrq),
+          ligne('RQAP', e.rqap),
+          e.fss ? ligne('Cotisation santé (FSS)', e.fss) : null),
+        h('div', { style: { fontSize: '13px' } }, h('div', { class: 'etiquette', style: { marginBottom: '8px' } }, 'Pour réduire vos impôts'), ...conseils)),
+      h('p', { class: 'faible', style: { fontSize: '11px', margin: '12px 0 0' } },
+        'Estimation seulement : ne tient pas compte de vos autres revenus, de la DPA (équipement), des crédits personnels autres que le montant de base, ni des acomptes déjà versés. Validez avec votre comptable.'));
   }
 
   function carteDeclaration(d) {

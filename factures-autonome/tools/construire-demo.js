@@ -121,6 +121,15 @@ ${lire('Logique.gs')}
       const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a), kmAnnee(Number(a)).pct);
       res.aVerifier = DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length;
       res.echeances = [1, 2, 3, 4].map((q) => iso(new Date(Number(a), q * 3 + 1, 0)));
+      const fiscal = { annee: 2026, fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
+    qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,
+    rrqTauxSupp2: 0.08, rrqExemption: 3500, rrqMga: 74600, rrqMsga: 85000, rqapTaux: 0.00764, rqapMax: 103000, fssTaux: 0 };
+      res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal);
+      res.impots.anneeParametres = 2026;
+      if (Number(a) === annee) {
+        const fraction = (auj - new Date(annee, 0, 1)) / (new Date(annee + 1, 0, 1) - new Date(annee, 0, 1));
+        if (fraction >= 0.2 && fraction < 0.98) res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal);
+      }
       return res;
     },
     apiTeleverser(f) { return { id: 'demo-' + (++compteur), nom: f.nom }; },

@@ -79,6 +79,24 @@ const PARAMS_DEFAUT = [
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
+  // --- Estimation de l'impôt (paramètres 2026 ; à mettre à jour chaque année) ---
+  ['IMPOT_ANNEE_PARAMETRES', 2026, 'Année des paramètres d\'impôt ci-dessous (vérifiez-les chaque janvier : ARC et Revenu Québec)', '0'],
+  ['IMPOT_FED_PALIERS', '58523;117045;181440;258482', 'Fédéral : seuils des paliers d\'imposition ($), séparés par ;', '@'],
+  ['IMPOT_FED_TAUX', '14;20.5;26;29;33', 'Fédéral : taux (%) de chaque palier, du plus bas au plus haut', '@'],
+  ['IMPOT_FED_MONTANT_PERSONNEL', 16452, 'Fédéral : montant personnel de base', '#,##0'],
+  ['IMPOT_ABATTEMENT_QC', 0.165, 'Abattement du Québec sur l\'impôt fédéral de base', '0.0%'],
+  ['IMPOT_QC_PALIERS', '54345;108680;132245', 'Québec : seuils des paliers d\'imposition ($)', '@'],
+  ['IMPOT_QC_TAUX', '14;19;24;25.75', 'Québec : taux (%) de chaque palier', '@'],
+  ['IMPOT_QC_MONTANT_PERSONNEL', 18952, 'Québec : montant personnel de base', '#,##0'],
+  ['RRQ_TAUX_BASE', 0.106, 'RRQ travailleur autonome : taux de base (parts employé + employeur)', '0.00%'],
+  ['RRQ_TAUX_SUPP1', 0.02, 'RRQ : première cotisation supplémentaire (parts employé + employeur)', '0.00%'],
+  ['RRQ_TAUX_SUPP2', 0.08, 'RRQ : deuxième cotisation supplémentaire (entre MGA et MSGA)', '0.00%'],
+  ['RRQ_EXEMPTION', 3500, 'RRQ : exemption générale', '#,##0'],
+  ['RRQ_MGA', 74600, 'RRQ : maximum des gains admissibles (MGA)', '#,##0'],
+  ['RRQ_MSGA', 85000, 'RRQ : maximum supplémentaire des gains admissibles (MSGA)', '#,##0'],
+  ['RQAP_TAUX_AUTONOME', 0.00764, 'RQAP : taux du travailleur autonome', '0.000%'],
+  ['RQAP_MAX', 103000, 'RQAP : maximum du revenu assurable', '#,##0'],
+  ['FSS_TAUX', 0, 'Cotisation santé (FSS, ligne 446) : laissée à 0 %, à compléter avec votre comptable', '0.00%'],
 ];
 // Paramètres exposés comme plages nommées (utilisés dans les formules).
 const PARAMS_NOMMES = ['TAUX_TPS', 'TAUX_TVQ', 'TOLERANCE', 'DELAI_ECHEANCE_MOIS', 'CATEGORIE_VEHICULE'];

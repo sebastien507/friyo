@@ -64,6 +64,13 @@ export type Dashboard = {
   categories: { nom: string; total: number; deductible: number; t2125: number | string }[];
   aVerifier: number;
   echeances: string[];
+  impots?: Impots;
+  impotsProjection?: Impots;
+};
+export type Impots = {
+  revenuNet: number; federal: number; quebec: number; fss: number; rrq: number; rqap: number; impots: number; total: number;
+  tauxMarginal: number; tauxMoyen: number; pctAMettreDeCote: number; economieDepense1000: number; economieReer1000: number;
+  palier: { seuil: number; ecart: number } | null; acomptesProbables: boolean; anneeParametres?: number;
 };
 export type Revenu = {
   ligne: number; date: string; client: string; description: string; montant: number;

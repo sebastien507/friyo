@@ -379,6 +379,24 @@ const PARAMS_DEFAUT = [
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
+  // --- Estimation de l'impôt (paramètres 2026 ; à mettre à jour chaque année) ---
+  ['IMPOT_ANNEE_PARAMETRES', 2026, 'Année des paramètres d\'impôt ci-dessous (vérifiez-les chaque janvier : ARC et Revenu Québec)', '0'],
+  ['IMPOT_FED_PALIERS', '58523;117045;181440;258482', 'Fédéral : seuils des paliers d\'imposition ($), séparés par ;', '@'],
+  ['IMPOT_FED_TAUX', '14;20.5;26;29;33', 'Fédéral : taux (%) de chaque palier, du plus bas au plus haut', '@'],
+  ['IMPOT_FED_MONTANT_PERSONNEL', 16452, 'Fédéral : montant personnel de base', '#,##0'],
+  ['IMPOT_ABATTEMENT_QC', 0.165, 'Abattement du Québec sur l\'impôt fédéral de base', '0.0%'],
+  ['IMPOT_QC_PALIERS', '54345;108680;132245', 'Québec : seuils des paliers d\'imposition ($)', '@'],
+  ['IMPOT_QC_TAUX', '14;19;24;25.75', 'Québec : taux (%) de chaque palier', '@'],
+  ['IMPOT_QC_MONTANT_PERSONNEL', 18952, 'Québec : montant personnel de base', '#,##0'],
+  ['RRQ_TAUX_BASE', 0.106, 'RRQ travailleur autonome : taux de base (parts employé + employeur)', '0.00%'],
+  ['RRQ_TAUX_SUPP1', 0.02, 'RRQ : première cotisation supplémentaire (parts employé + employeur)', '0.00%'],
+  ['RRQ_TAUX_SUPP2', 0.08, 'RRQ : deuxième cotisation supplémentaire (entre MGA et MSGA)', '0.00%'],
+  ['RRQ_EXEMPTION', 3500, 'RRQ : exemption générale', '#,##0'],
+  ['RRQ_MGA', 74600, 'RRQ : maximum des gains admissibles (MGA)', '#,##0'],
+  ['RRQ_MSGA', 85000, 'RRQ : maximum supplémentaire des gains admissibles (MSGA)', '#,##0'],
+  ['RQAP_TAUX_AUTONOME', 0.00764, 'RQAP : taux du travailleur autonome', '0.000%'],
+  ['RQAP_MAX', 103000, 'RQAP : maximum du revenu assurable', '#,##0'],
+  ['FSS_TAUX', 0, 'Cotisation santé (FSS, ligne 446) : laissée à 0 %, à compléter avec votre comptable', '0.00%'],
 ];
 // Paramètres exposés comme plages nommées (utilisés dans les formules).
 const PARAMS_NOMMES = ['TAUX_TPS', 'TAUX_TVQ', 'TOLERANCE', 'DELAI_ECHEANCE_MOIS', 'CATEGORIE_VEHICULE'];
@@ -664,6 +682,91 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
 }
 
+// ---------------------------------------------------------------- Estimation de l'impôt (Québec + fédéral)
+
+/** Impôt progressif : paliers = seuils croissants, taux = un de plus que de seuils. */
+function impotParPaliers_(revenu, paliers, taux) {
+  let total = 0;
+  let bas = 0;
+  for (let i = 0; i < taux.length; i++) {
+    const haut = i < paliers.length ? paliers[i] : Infinity;
+    if (revenu > bas) total += (Math.min(revenu, haut) - bas) * taux[i];
+    bas = haut;
+  }
+  return total;
+}
+
+/**
+ * Estimation de l'impôt d'un travailleur autonome au Québec, à partir du revenu net d'entreprise.
+ * Simplifications : aucun autre revenu ni crédit que le montant personnel de base et les
+ * cotisations RRQ/RQAP ; pas de DPA ; pas d'acomptes déjà versés.
+ * @param {number} revenuNet  Revenus − dépenses déductibles.
+ * @param {Object} f          Paramètres fiscaux (lireParams_().fiscal).
+ * @param {number=} reductionImposable  Déduction supplémentaire (ex. REER), qui ne change pas les cotisations.
+ */
+function calculerImpots_(revenuNet, f, reductionImposable) {
+  const r = Math.max(0, Number(revenuNet) || 0);
+  const gainsCotisables = Math.max(0, Math.min(r, f.rrqMga) - f.rrqExemption);
+  const rrqBase = gainsCotisables * f.rrqTauxBase;
+  const rrqSupp1 = gainsCotisables * f.rrqTauxSupp1;
+  const rrqSupp2 = Math.max(0, Math.min(r, f.rrqMsga) - f.rrqMga) * f.rrqTauxSupp2;
+  const rrq = rrqBase + rrqSupp1 + rrqSupp2;
+  const rqap = Math.min(r, f.rqapMax) * f.rqapTaux;
+
+  // Part « employeur » et cotisations supplémentaires : déduites du revenu.
+  // Part « employé » de base : crédit d'impôt au taux le plus bas.
+  const deductionCotisations = rrqBase / 2 + rrqSupp1 + rrqSupp2 + rqap / 2;
+  const creditCotisations = rrqBase / 2 + rqap / 2;
+  const imposable = Math.max(0, r - deductionCotisations - (reductionImposable || 0));
+
+  const fedBase = Math.max(0, impotParPaliers_(imposable, f.fedPaliers, f.fedTaux) - (f.fedMontantPersonnel + creditCotisations) * f.fedTaux[0]);
+  const federal = fedBase * (1 - f.abattementQc);
+  const quebec = Math.max(0, impotParPaliers_(imposable, f.qcPaliers, f.qcTaux) - (f.qcMontantPersonnel + creditCotisations) * f.qcTaux[0]);
+  const fss = r * (f.fssTaux || 0);
+
+  const impots = federal + quebec + fss;
+  return {
+    revenuNet: arrondir2_(r), imposable: arrondir2_(imposable),
+    federal: arrondir2_(federal), quebec: arrondir2_(quebec), fss: arrondir2_(fss),
+    rrq: arrondir2_(rrq), rqap: arrondir2_(rqap),
+    impots: arrondir2_(impots), total: arrondir2_(impots + rrq + rqap),
+  };
+}
+
+/**
+ * Estimation complète pour le Dashboard : montants, taux marginal, effet d'une dépense ou d'un REER,
+ * distance au palier inférieur.
+ * @param {number} revenuNet
+ * @param {number} revenusBruts  Revenus avant taxes (pour le % à mettre de côté).
+ */
+function estimerImpots_(revenuNet, revenusBruts, f) {
+  const e = calculerImpots_(revenuNet, f);
+  const total = function (rn, reer) { return calculerImpots_(rn, f, reer).total; };
+  const r = e.revenuNet;
+
+  // Taux marginal combiné (impôts + cotisations) sur les 100 prochains dollars.
+  const marginal = (total(r + 100) - e.total) / 100;
+  const economieDepense1000 = arrondir2_(e.total - total(Math.max(0, r - 1000)));
+  const economieReer1000 = arrondir2_(e.total - total(r, Math.min(1000, e.imposable)));
+
+  // Palier inférieur le plus proche (fédéral ou Québec) sous le revenu imposable.
+  const seuils = f.fedPaliers.concat(f.qcPaliers).filter(function (s) { return s < e.imposable; });
+  let palier = null;
+  if (seuils.length) {
+    const seuil = Math.max.apply(null, seuils);
+    palier = { seuil: seuil, ecart: arrondir2_(e.imposable - seuil) };
+  }
+
+  e.tauxMarginal = Math.round(marginal * 1000) / 1000;
+  e.tauxMoyen = r > 0 ? Math.round((e.total / r) * 1000) / 1000 : 0;
+  e.pctAMettreDeCote = revenusBruts > 0 ? Math.round((e.total / revenusBruts) * 1000) / 1000 : 0;
+  e.economieDepense1000 = economieDepense1000;
+  e.economieReer1000 = economieReer1000;
+  e.palier = palier;
+  e.acomptesProbables = e.quebec + e.rrq + e.rqap > 1800 || e.federal > 1800;
+  return e;
+}
+
 (function () {
   const P = {
     tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, delaiMois: 1, categorieVehicule: 'Véhicule',
@@ -774,6 +877,15 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
       const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a), kmAnnee(Number(a)).pct);
       res.aVerifier = DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length;
       res.echeances = [1, 2, 3, 4].map((q) => iso(new Date(Number(a), q * 3 + 1, 0)));
+      const fiscal = { annee: 2026, fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
+    qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,
+    rrqTauxSupp2: 0.08, rrqExemption: 3500, rrqMga: 74600, rrqMsga: 85000, rqapTaux: 0.00764, rqapMax: 103000, fssTaux: 0 };
+      res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal);
+      res.impots.anneeParametres = 2026;
+      if (Number(a) === annee) {
+        const fraction = (auj - new Date(annee, 0, 1)) / (new Date(annee + 1, 0, 1) - new Date(annee, 0, 1));
+        if (fraction >= 0.2 && fraction < 0.98) res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal);
+      }
       return res;
     },
     apiTeleverser(f) { return { id: 'demo-' + (++compteur), nom: f.nom }; },
@@ -1448,8 +1560,12 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
           h('div', { class: 'legende' },
             h('span', {}, h('i', { style: { background: 'var(--cat-green)' } }), 'Entrées (revenus)'),
             h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Sorties (dépenses)'))),
-        h('div', { class: 'carte' }, h('h2', {}, 'TPS + TVQ à remettre — ' + fmt(t.net)), ...listeTrimestres(d)),
+        h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
+          h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
+            'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
+          ...listeTrimestres(d)),
         h('div', { class: 'carte' }, h('div', { class: 'etiquette', style: { marginBottom: '14px' } }, 'Par catégorie'), ...listeCategories(d))),
+      d.impots ? carteImpots(d) : null,
       carteDeclaration(d));
   }
 
@@ -1503,6 +1619,51 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
         h('div', { class: 'barre' }, h('i', { style: { width: pct + '%', background: couleur } })),
         h('small', {}, 'Déductible ' + fmt(c.deductible) + (c.t2125 ? ' · ligne ' + c.t2125 : '') + ' · taxes récupérées exclues'));
     });
+  }
+
+  function pctTexte(x) { return (Math.round(x * 1000) / 10).toLocaleString('fr-CA') + ' %'; }
+
+  function carteImpots(d) {
+    const e = d.impots;
+    const p = d.impotsProjection;
+    const tuile = (etiquette, valeur, sous) => h('div', { class: 'tuile' }, h('div', { class: 'etiquette' }, etiquette), h('div', { class: 'valeur' }, valeur),
+      sous ? h('div', { class: 'faible', style: { fontSize: '11px', marginTop: '2px' } }, sous) : null);
+    const ligne = (libelle, montant) => h('div', { class: 'ligne-liste' }, h('div', { class: 'haut', style: { marginBottom: 0 } },
+      h('span', { class: 'nom', style: { fontWeight: 500 } }, libelle), h('span', { class: 'montant' }, fmt(montant))));
+    const conseils = [
+      h('p', { style: { margin: '0 0 8px' } }, h('strong', {}, 'Taux marginal : ' + pctTexte(e.tauxMarginal)),
+        ' (impôts + RRQ/RQAP sur votre prochain dollar de profit).'),
+      h('p', { style: { margin: '0 0 8px' } }, '1 000 $ de dépense d\'affaires déductible de plus ≈ ', h('strong', {}, fmt(e.economieDepense1000)),
+        ' d\'impôts et cotisations en moins. Elle vous coûte quand même ' + fmt(1000 - e.economieDepense1000) + ' : ne dépensez que pour ce dont l\'entreprise a vraiment besoin.'),
+      h('p', { style: { margin: '0 0 8px' } }, '1 000 $ versés dans un REER ≈ ', h('strong', {}, fmt(e.economieReer1000)),
+        ' d\'impôt en moins, et l\'argent reste à vous (imposé au retrait). Souvent plus avantageux qu\'une dépense.'),
+    ];
+    if (e.palier) {
+      conseils.push(h('p', { style: { margin: '0 0 8px' } }, 'Palier : environ ', h('strong', {}, fmt(e.palier.ecart)),
+        ' de déductions (dépenses ou REER) vous feraient passer sous le palier de ' + fmt(e.palier.seuil) + ', où le taux d\'imposition baisse.'));
+    }
+    if (e.acomptesProbables) {
+      conseils.push(h('p', { style: { margin: '0 0 8px' } }, 'Avec ce montant, l\'ARC et Revenu Québec vous demanderont probablement des acomptes provisionnels trimestriels l\'an prochain.'));
+    }
+    return h('div', { class: 'carte', style: { marginTop: '12px' } },
+      h('h2', { style: { marginBottom: '4px' } }, 'Impôt estimé ' + d.annee),
+      h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
+        'Estimation pour un travailleur autonome au Québec, selon les règles ' + e.anneeParametres + ' (onglet Paramètres). Profit net à ce jour : ' + fmt(e.revenuNet) + '.'),
+      h('div', { class: 'grille-tuiles' },
+        tuile('Total à ce jour', fmt(e.total), 'impôts + RRQ + RQAP'),
+        tuile('À mettre de côté', pctTexte(e.pctAMettreDeCote), 'de chaque paiement reçu (avant taxes)'),
+        p ? tuile('Projection fin ' + d.annee, fmt(p.total), 'si le rythme actuel se maintient') : null,
+        tuile('Taux moyen', pctTexte(e.tauxMoyen), 'du profit net')),
+      h('div', { class: 'grille-dash', style: { gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' } },
+        h('div', {},
+          ligne('Impôt fédéral (après abattement du Québec)', e.federal),
+          ligne('Impôt du Québec', e.quebec),
+          ligne('RRQ (parts employé + employeur)', e.rrq),
+          ligne('RQAP', e.rqap),
+          e.fss ? ligne('Cotisation santé (FSS)', e.fss) : null),
+        h('div', { style: { fontSize: '13px' } }, h('div', { class: 'etiquette', style: { marginBottom: '8px' } }, 'Pour réduire vos impôts'), ...conseils)),
+      h('p', { class: 'faible', style: { fontSize: '11px', margin: '12px 0 0' } },
+        'Estimation seulement : ne tient pas compte de vos autres revenus, de la DPA (équipement), des crédits personnels autres que le montant de base, ni des acomptes déjà versés. Validez avec votre comptable.'));
   }
 
   function carteDeclaration(d) {

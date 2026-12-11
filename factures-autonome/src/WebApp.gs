@@ -227,7 +227,22 @@ function apiDashboard(annee) {
     const fin = new Date(annee, t.q * 3, 0);
     return formaterDate_(new Date(fin.getFullYear(), fin.getMonth() + 1 + p.delaiMois, 0));
   });
+  ajouterImpots_(res, p.fiscal, new Date());
   return res;
+}
+
+/** Ajoute l'estimation d'impôt à ce jour et, pour l'année en cours, une projection à la fin de l'année. */
+function ajouterImpots_(res, fiscal, maintenant) {
+  res.impots = estimerImpots_(res.totaux.benefice, res.totaux.revenus, fiscal);
+  res.impots.anneeParametres = fiscal.annee;
+  if (res.annee === maintenant.getFullYear()) {
+    const debut = new Date(res.annee, 0, 1);
+    const fraction = (maintenant - debut) / (new Date(res.annee + 1, 0, 1) - debut);
+    if (fraction >= 0.2 && fraction < 0.98) {
+      res.impotsProjection = estimerImpots_(res.totaux.benefice / fraction, res.totaux.revenus / fraction, fiscal);
+      res.impotsProjection.fraction = Math.round(fraction * 100) / 100;
+    }
+  }
 }
 
 /** Les dernières dépenses ajoutées (colonne de droite). */
