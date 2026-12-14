@@ -127,6 +127,7 @@ ${lire('Logique.gs')}
     apiDashboard(a) {
       const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a), kmAnnee(Number(a)).pct);
       res.aVerifier = DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length;
+      res.habituelles = depensesHabituelles_(DEPENSES, P, Number(a), auj);
       res.echeances = [1, 2, 3, 4].map((q) => iso(new Date(Number(a), q * 3 + 1, 0)));
       const fiscal = { annee: 2026, fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
     qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,

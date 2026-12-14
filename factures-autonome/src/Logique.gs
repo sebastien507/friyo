@@ -245,6 +245,71 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
 }
 
+// ---------------------------------------------------------------- Dépenses habituelles (moyenne mensuelle)
+
+/** Seuil minimal sous lequel une dépense n'est jamais « inhabituelle » ($ avant taxes). */
+const SEUIL_INHABITUEL_MIN = 500;
+
+/** Quantile (interpolation linéaire) d'un tableau trié. */
+function quantile_(tri, q) {
+  if (!tri.length) return 0;
+  const pos = (tri.length - 1) * q, i = Math.floor(pos), f = pos - i;
+  return tri[i] + (i + 1 < tri.length ? (tri[i + 1] - tri[i]) * f : 0);
+}
+
+/**
+ * Moyenne mensuelle des dépenses habituelles (avant taxes), grosses dépenses inhabituelles exclues.
+ * Inhabituelle = équipement amorti (ligne T2125 9936), ou montant au-dessus de
+ * max(500 $, Q3 + 3 × écart interquartile) des dépenses de l'année (règle appliquée dès 8 dépenses).
+ * Mois comptés : du premier mois avec une dépense jusqu'au dernier mois complet
+ * (le mois en cours seulement s'il n'y a encore aucun mois complet).
+ * @return {null|{moyenne:number, moyenneTout:number, nbMois:number, moisDebut:number, moisFin:number,
+ *   seuil:number|null, totalHabituel:number, totalExclu:number, exclues:Array}}
+ */
+function depensesHabituelles_(depenses, p, annee, maintenant) {
+  maintenant = maintenant || new Date();
+  const anneeCourante = maintenant.getFullYear();
+  if (annee > anneeCourante) return null;
+  const items = depenses.filter(function (d) {
+    return estDate_(d.date) && d.date.getFullYear() === annee && (Number(d.sousTotal) || 0) > 0;
+  });
+  if (!items.length) return null;
+
+  const moisDebut = Math.min.apply(null, items.map(function (d) { return d.date.getMonth(); }));
+  const moisFin = annee < anneeCourante ? 11 : Math.max(moisDebut, maintenant.getMonth() - 1);
+  const periode = items.filter(function (d) { const m = d.date.getMonth(); return m >= moisDebut && m <= moisFin; });
+  if (!periode.length) return null;
+
+  const tri = periode.map(function (d) { return Number(d.sousTotal); }).sort(function (a, b) { return a - b; });
+  let seuil = null;
+  if (tri.length >= 8) {
+    const q1 = quantile_(tri, 0.25), q3 = quantile_(tri, 0.75);
+    seuil = arrondir2_(Math.max(SEUIL_INHABITUEL_MIN, q3 + 3 * (q3 - q1)));
+  }
+  let totalHabituel = 0, totalExclu = 0;
+  const exclues = [];
+  periode.forEach(function (d) {
+    const montant = Number(d.sousTotal);
+    const cat = categorieParNom_(p, d.categorie);
+    const equipement = !!cat && Number(cat.t2125) === 9936;
+    if (equipement || (seuil !== null && montant > seuil)) {
+      totalExclu += montant;
+      exclues.push({ date: aaaaMmJj_(d.date), fournisseur: d.fournisseur || '', categorie: d.categorie || '',
+        montant: arrondir2_(montant), raison: equipement ? 'equipement' : 'montant' });
+    } else {
+      totalHabituel += montant;
+    }
+  });
+  exclues.sort(function (a, b) { return b.montant - a.montant; });
+  const nbMois = moisFin - moisDebut + 1;
+  return {
+    moyenne: arrondir2_(totalHabituel / nbMois),
+    moyenneTout: arrondir2_((totalHabituel + totalExclu) / nbMois),
+    nbMois: nbMois, moisDebut: moisDebut, moisFin: moisFin, seuil: seuil,
+    totalHabituel: arrondir2_(totalHabituel), totalExclu: arrondir2_(totalExclu), exclues: exclues,
+  };
+}
+
 // ---------------------------------------------------------------- Estimation de l'impôt (Québec + fédéral)
 
 /** Impôt progressif : paliers = seuils croissants, taux = un de plus que de seuils. */

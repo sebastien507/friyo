@@ -223,6 +223,7 @@ function apiDashboard(annee) {
   const depenses = lireDepenses_();
   const res = agregerAnnee_(depenses, lireRevenus_(), p, annee, lireKilometrage_(annee).pct);
   res.aVerifier = depenses.filter(function (d) { return d.statut === STATUT.VERIFIER; }).length;
+  res.habituelles = depensesHabituelles_(depenses, p, annee, new Date());
   res.echeances = res.trimestres.map(function (t) {
     const fin = new Date(annee, t.q * 3, 0);
     return formaterDate_(new Date(fin.getFullYear(), fin.getMonth() + 1 + p.delaiMois, 0));

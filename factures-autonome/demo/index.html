@@ -230,6 +230,10 @@
   .carte { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
   .carte + .carte { margin-top: 12px; }
   .grille-dash > .carte { margin-top: 0; }
+  .pile { display: grid; gap: 12px; min-width: 0; align-content: start; }
+  .pile > .carte { margin-top: 0; }
+  .habituelles .valeur-grande { font-family: var(--valmo-figures); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .habituelles .valeur-grande span { font-family: var(--valmo-text); font-size: 13px; font-weight: 400; color: var(--text-muted); }
   .tuile { background: var(--banner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 0; }
   .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bandeau { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 12px 16px; border: 1px solid; }
@@ -776,6 +780,71 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
 }
 
+// ---------------------------------------------------------------- Dépenses habituelles (moyenne mensuelle)
+
+/** Seuil minimal sous lequel une dépense n'est jamais « inhabituelle » ($ avant taxes). */
+const SEUIL_INHABITUEL_MIN = 500;
+
+/** Quantile (interpolation linéaire) d'un tableau trié. */
+function quantile_(tri, q) {
+  if (!tri.length) return 0;
+  const pos = (tri.length - 1) * q, i = Math.floor(pos), f = pos - i;
+  return tri[i] + (i + 1 < tri.length ? (tri[i + 1] - tri[i]) * f : 0);
+}
+
+/**
+ * Moyenne mensuelle des dépenses habituelles (avant taxes), grosses dépenses inhabituelles exclues.
+ * Inhabituelle = équipement amorti (ligne T2125 9936), ou montant au-dessus de
+ * max(500 $, Q3 + 3 × écart interquartile) des dépenses de l'année (règle appliquée dès 8 dépenses).
+ * Mois comptés : du premier mois avec une dépense jusqu'au dernier mois complet
+ * (le mois en cours seulement s'il n'y a encore aucun mois complet).
+ * @return {null|{moyenne:number, moyenneTout:number, nbMois:number, moisDebut:number, moisFin:number,
+ *   seuil:number|null, totalHabituel:number, totalExclu:number, exclues:Array}}
+ */
+function depensesHabituelles_(depenses, p, annee, maintenant) {
+  maintenant = maintenant || new Date();
+  const anneeCourante = maintenant.getFullYear();
+  if (annee > anneeCourante) return null;
+  const items = depenses.filter(function (d) {
+    return estDate_(d.date) && d.date.getFullYear() === annee && (Number(d.sousTotal) || 0) > 0;
+  });
+  if (!items.length) return null;
+
+  const moisDebut = Math.min.apply(null, items.map(function (d) { return d.date.getMonth(); }));
+  const moisFin = annee < anneeCourante ? 11 : Math.max(moisDebut, maintenant.getMonth() - 1);
+  const periode = items.filter(function (d) { const m = d.date.getMonth(); return m >= moisDebut && m <= moisFin; });
+  if (!periode.length) return null;
+
+  const tri = periode.map(function (d) { return Number(d.sousTotal); }).sort(function (a, b) { return a - b; });
+  let seuil = null;
+  if (tri.length >= 8) {
+    const q1 = quantile_(tri, 0.25), q3 = quantile_(tri, 0.75);
+    seuil = arrondir2_(Math.max(SEUIL_INHABITUEL_MIN, q3 + 3 * (q3 - q1)));
+  }
+  let totalHabituel = 0, totalExclu = 0;
+  const exclues = [];
+  periode.forEach(function (d) {
+    const montant = Number(d.sousTotal);
+    const cat = categorieParNom_(p, d.categorie);
+    const equipement = !!cat && Number(cat.t2125) === 9936;
+    if (equipement || (seuil !== null && montant > seuil)) {
+      totalExclu += montant;
+      exclues.push({ date: aaaaMmJj_(d.date), fournisseur: d.fournisseur || '', categorie: d.categorie || '',
+        montant: arrondir2_(montant), raison: equipement ? 'equipement' : 'montant' });
+    } else {
+      totalHabituel += montant;
+    }
+  });
+  exclues.sort(function (a, b) { return b.montant - a.montant; });
+  const nbMois = moisFin - moisDebut + 1;
+  return {
+    moyenne: arrondir2_(totalHabituel / nbMois),
+    moyenneTout: arrondir2_((totalHabituel + totalExclu) / nbMois),
+    nbMois: nbMois, moisDebut: moisDebut, moisFin: moisFin, seuil: seuil,
+    totalHabituel: arrondir2_(totalHabituel), totalExclu: arrondir2_(totalExclu), exclues: exclues,
+  };
+}
+
 // ---------------------------------------------------------------- Estimation de l'impôt (Québec + fédéral)
 
 /** Impôt progressif : paliers = seuils croissants, taux = un de plus que de seuils. */
@@ -995,6 +1064,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     apiDashboard(a) {
       const res = agregerAnnee_(DEPENSES, REVENUS, P, Number(a), kmAnnee(Number(a)).pct);
       res.aVerifier = DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length;
+      res.habituelles = depensesHabituelles_(DEPENSES, P, Number(a), auj);
       res.echeances = [1, 2, 3, 4].map((q) => iso(new Date(Number(a), q * 3 + 1, 0)));
       const fiscal = { annee: 2026, fedPaliers: [58523, 117045, 181440, 258482], fedTaux: [0.14, 0.205, 0.26, 0.29, 0.33], fedMontantPersonnel: 16452, abattementQc: 0.165,
     qcPaliers: [54345, 108680, 132245], qcTaux: [0.14, 0.19, 0.24, 0.2575], qcMontantPersonnel: 18952, rrqTauxBase: 0.106, rrqTauxSupp1: 0.02,
@@ -1730,10 +1800,12 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
         tuile('Bénéfice net estimé', fmt(t.benefice)),
         bandeau),
       h('div', { class: 'grille-dash' },
-        h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
-          h('div', { class: 'legende' },
-            h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Entrées (revenus)'),
-            h('span', {}, h('i', { style: { background: 'var(--serie-sorties)' } }), 'Sorties (dépenses)'))),
+        h('div', { class: 'pile' },
+          h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
+            h('div', { class: 'legende' },
+              h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Entrées (revenus)'),
+              h('span', {}, h('i', { style: { background: 'var(--serie-sorties)' } }), 'Sorties (dépenses)'))),
+          carteHabituelles(d.habituelles, d.annee)),
         h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
           h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
             'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
@@ -1741,6 +1813,34 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
         h('div', { class: 'carte' }, h('div', { class: 'etiquette', style: { marginBottom: '14px' } }, 'Par catégorie'), ...listeCategories(d))),
       d.impots ? carteImpots(d) : null,
       carteDeclaration(d));
+  }
+
+  const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+  // Moyenne mensuelle des dépenses habituelles (grosses dépenses inhabituelles mises de côté).
+  function carteHabituelles(hb, annee) {
+    const titre = h('h2', { style: { marginBottom: '4px' } }, 'Dépenses habituelles par mois');
+    if (!hb) return h('div', { class: 'carte habituelles' }, titre, h('p', { class: 'faible', style: { margin: 0, fontSize: '12px' } }, 'Pas encore de dépenses pour ' + annee + '.'));
+    const periode = hb.nbMois === 1
+      ? NOMS_MOIS[hb.moisDebut] + ' ' + annee
+      : 'de ' + NOMS_MOIS[hb.moisDebut] + ' à ' + NOMS_MOIS[hb.moisFin] + ' ' + annee + ' (' + hb.nbMois + ' mois)';
+    const MAX = 5;
+    const lignes = hb.exclues.slice(0, MAX).map((x) => h('div', { class: 'ligne-liste' },
+      h('div', { class: 'haut', style: { marginBottom: 0 } },
+        h('span', { class: 'nom' }, x.fournisseur || x.categorie || 'Sans fournisseur'), h('span', { class: 'montant' }, fmt(x.montant))),
+      h('small', {}, dateLongue(x.date) + ' · ' + (x.raison === 'equipement' ? 'équipement amorti' : 'plus de ' + fmt(hb.seuil)))));
+    if (hb.exclues.length > MAX) lignes.push(h('small', { class: 'faible' }, '+ ' + (hb.exclues.length - MAX) + ' autre(s)'));
+    const regle = hb.seuil === null
+      ? 'L\'équipement amorti est mis de côté. Les autres grosses dépenses le seront dès que vous aurez au moins 8 dépenses dans la période.'
+      : 'Mises de côté : l\'équipement amorti et toute dépense de plus de ' + fmt(hb.seuil) + ', bien au-dessus de vos achats courants.';
+    return h('div', { class: 'carte habituelles' }, titre,
+      h('p', { class: 'faible', style: { margin: '0 0 12px', fontSize: '12px' } }, 'Moyenne avant taxes, ' + periode + '.'),
+      h('div', { class: 'valeur-grande' }, fmt(hb.moyenne), h('span', {}, ' / mois')),
+      h('p', { class: 'attenue', style: { margin: '4px 0 0', fontSize: '12px' } },
+        hb.exclues.length ? 'Tout compris : ' + fmt(hb.moyenneTout) + ' / mois' : 'Aucune grosse dépense inhabituelle dans la période.'),
+      hb.exclues.length ? h('div', { class: 'etiquette', style: { margin: '16px 0 8px' } }, 'Mises de côté · ' + fmt(hb.totalExclu)) : null,
+      ...lignes,
+      h('p', { class: 'faible', style: { margin: '12px 0 0', fontSize: '11px' } }, regle));
   }
 
   function graphiqueMois(mois) {

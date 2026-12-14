@@ -56,10 +56,18 @@ export type ResultatTraitement = {
   depense?: { fournisseur: string; total: number | ''; date: string; categorie: string };
   facture?: Facture;
 };
+/** Moyenne mensuelle des dépenses habituelles (voir depensesHabituelles_ dans Logique.gs). */
+export type Habituelles = {
+  moyenne: number; moyenneTout: number; nbMois: number; moisDebut: number; moisFin: number; seuil: number | null;
+  totalHabituel: number; totalExclu: number;
+  exclues: { date: string; fournisseur: string; categorie: string; montant: number; raison: 'equipement' | 'montant' }[];
+};
+
 export type Dashboard = {
   annee: number;
   totaux: { revenus: number; depenses: number; deductible: number; benefice: number; net: number; tpsPercue: number; tvqPercue: number; cti: number; rti: number };
   mois: { entrees: number; sorties: number }[];
+  habituelles?: Habituelles | null;
   trimestres: { q: number; percues: number; payees: number; net: number }[];
   categories: { nom: string; total: number; deductible: number; t2125: number | string }[];
   aVerifier: number;

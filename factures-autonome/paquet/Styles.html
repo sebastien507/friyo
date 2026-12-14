@@ -228,6 +228,10 @@
   .carte { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
   .carte + .carte { margin-top: 12px; }
   .grille-dash > .carte { margin-top: 0; }
+  .pile { display: grid; gap: 12px; min-width: 0; align-content: start; }
+  .pile > .carte { margin-top: 0; }
+  .habituelles .valeur-grande { font-family: var(--valmo-figures); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .habituelles .valeur-grande span { font-family: var(--valmo-text); font-size: 13px; font-weight: 400; color: var(--text-muted); }
   .tuile { background: var(--banner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 0; }
   .tuile .valeur { margin-top: 2px; font-family: var(--valmo-figures); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bandeau { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 12px 16px; border: 1px solid; }

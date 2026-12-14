@@ -1,7 +1,7 @@
 // Dashboard : tuiles, entrées vs sorties par mois, taxes par trimestre, catégories, résumé à copier.
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, Share, View } from 'react-native';
-import type { Dashboard as Donnees, ListeVersements } from '../api';
+import type { Dashboard as Donnees, Habituelles, ListeVersements } from '../api';
 import { couleurCategorie } from '../Fiche';
 import { argent, MOIS_COURTS, aujourdhuiIso, dateLongue, nombre } from '../format';
 import { useTheme } from '../theme';
@@ -50,6 +50,8 @@ export function Dashboard() {
             <Graphique mois={d.mois} />
           </Carte>
 
+          <CarteHabituelles hb={d.habituelles ?? null} annee={d.annee} />
+
           {d.impots ? <CarteImpots d={d} /> : null}
 
           <Carte>
@@ -96,6 +98,46 @@ export function Dashboard() {
         </>
       )}
     </View>
+  );
+}
+
+const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+// Moyenne mensuelle des dépenses habituelles (grosses dépenses inhabituelles mises de côté).
+function CarteHabituelles({ hb, annee }: { hb: Habituelles | null; annee: number }) {
+  const titre = <T poids="gras" taille={13} style={{ marginBottom: 2 }}>Dépenses habituelles par mois</T>;
+  if (!hb) return <Carte>{titre}<T taille={12} couleur="textFaint">Pas encore de dépenses pour {annee}.</T></Carte>;
+  const periode = hb.nbMois === 1
+    ? NOMS_MOIS[hb.moisDebut] + ' ' + annee
+    : 'de ' + NOMS_MOIS[hb.moisDebut] + ' à ' + NOMS_MOIS[hb.moisFin] + ' ' + annee + ' (' + hb.nbMois + ' mois)';
+  const MAX = 5;
+  return (
+    <Carte>
+      {titre}
+      <T taille={12} couleur="textFaint" style={{ marginBottom: 10 }}>Moyenne avant taxes, {periode}.</T>
+      <T poids="chiffres" taille={26}>{argent(hb.moyenne)}<T taille={13} couleur="textMuted"> / mois</T></T>
+      <T taille={12} couleur="textMuted" style={{ marginTop: 4 }}>
+        {hb.exclues.length ? 'Tout compris : ' + argent(hb.moyenneTout) + ' / mois' : 'Aucune grosse dépense inhabituelle dans la période.'}
+      </T>
+      {hb.exclues.length ? <Etiquette style={{ marginTop: 16, marginBottom: 4 }}>Mises de côté · {argent(hb.totalExclu)}</Etiquette> : null}
+      {hb.exclues.slice(0, MAX).map((x, i) => (
+        <LigneListe key={i} premier={i === 0}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <T poids="semi" style={{ flex: 1 }} lignes={1}>{x.fournisseur || x.categorie || 'Sans fournisseur'}</T>
+            <T poids="chiffres">{argent(x.montant)}</T>
+          </View>
+          <T taille={11} couleur="textFaint" style={{ marginTop: 2 }}>
+            {dateLongue(x.date)} · {x.raison === 'equipement' ? 'équipement amorti' : 'plus de ' + argent(hb.seuil)}
+          </T>
+        </LigneListe>
+      ))}
+      {hb.exclues.length > MAX ? <T taille={11} couleur="textFaint">+ {hb.exclues.length - MAX} autre(s)</T> : null}
+      <T taille={11} couleur="textFaint" style={{ marginTop: 12 }}>
+        {hb.seuil === null
+          ? 'L\'équipement amorti est mis de côté. Les autres grosses dépenses le seront dès que vous aurez au moins 8 dépenses dans la période.'
+          : 'Mises de côté : l\'équipement amorti et toute dépense de plus de ' + argent(hb.seuil) + ', bien au-dessus de vos achats courants.'}
+      </T>
+    </Carte>
   );
 }
 

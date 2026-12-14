@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const src = path.join(__dirname, '..', 'src');
 const code = ['Config.gs', 'Logique.gs'].map((f) => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, kmComptes_, pctUsageVehicule_, appliquerConfirmation_, idDossierDrive_, impotParPaliers_, calculerImpots_, estimerImpots_, STATUT })');
+const L = vm.runInNewContext(code + '\n;({ arrondir2_, versNombre_, parseDateIso_, trimestreDe_, aaaaMm_, nomFichierFacture_, normaliserExtraction_, evaluerExtraction_, ecartMontants_, calculerDepense_, taxesRevenu_, agregerAnnee_, depensesHabituelles_, kmComptes_, pctUsageVehicule_, appliquerConfirmation_, idDossierDrive_, impotParPaliers_, calculerImpots_, estimerImpots_, STATUT })');
 
 const P = {
   tauxTps: 0.05, tauxTvq: 0.09975, tolerance: 0.05, seuilConfiance: 0.75, categorieDefaut: 'Autres dépenses',
@@ -145,6 +145,37 @@ test('agregerAnnee_ : totaux, mois, trimestres et catégories', () => {
   assert.strictEqual(a.trimestres[0].net, 149.75 - 7.49);
   assert.strictEqual(a.trimestres[3].net, -8.99);
   assert.strictEqual(a.categories.length, 2);
+});
+
+test('depensesHabituelles_ : moyenne sans les grosses dépenses inhabituelles', () => {
+  const p = { categories: [{ nom: 'Bureau', t2125: 8810 }, { nom: 'Équipement (amortissement)', t2125: 9936 }] };
+  const dep = [];
+  // mars à novembre 2026 : 2 dépenses courantes par mois (100 $ et 50 $)
+  for (let m = 2; m <= 10; m++) {
+    dep.push({ date: new Date(2026, m, 3), categorie: 'Bureau', sousTotal: 100 });
+    dep.push({ date: new Date(2026, m, 20), categorie: 'Bureau', sousTotal: 50 });
+  }
+  dep.push({ date: new Date(2026, 5, 9), fournisseur: 'Apple', categorie: 'Équipement (amortissement)', sousTotal: 2400 });
+  dep.push({ date: new Date(2026, 7, 9), fournisseur: 'Ikea', categorie: 'Bureau', sousTotal: 1800 });
+  dep.push({ date: new Date(2026, 11, 2), categorie: 'Bureau', sousTotal: 999 });   // mois en cours : ignoré
+  dep.push({ date: new Date(2025, 4, 2), categorie: 'Bureau', sousTotal: 999 });    // autre année
+  const r = L.depensesHabituelles_(dep, p, 2026, new Date(2026, 11, 14));
+  assert.strictEqual(r.nbMois, 9);
+  assert.strictEqual(r.moisDebut, 2);
+  assert.strictEqual(r.moisFin, 10);
+  assert.strictEqual(r.moyenne, 150);
+  assert.strictEqual(r.exclues.length, 2);
+  assert.strictEqual(r.exclues[0].raison, 'equipement');
+  assert.strictEqual(r.exclues[1].raison, 'montant');
+  assert.strictEqual(r.totalExclu, 4200);
+  assert.strictEqual(r.moyenneTout, 616.67);
+  // année passée : jusqu'à décembre ; année future : rien
+  assert.strictEqual(L.depensesHabituelles_(dep, p, 2025, new Date(2026, 11, 14)).nbMois, 8);
+  assert.strictEqual(L.depensesHabituelles_(dep, p, 2027, new Date(2026, 11, 14)), null);
+  // peu de dépenses : seul l'équipement est mis de côté
+  const peu = L.depensesHabituelles_(dep.slice(0, 4).concat([dep[18]]), p, 2026, new Date(2026, 11, 14));
+  assert.strictEqual(peu.seuil, null);
+  assert.strictEqual(peu.exclues.length, 1);
 });
 
 test('kilométrage : aller-retour et % d\'usage affaires', () => {
