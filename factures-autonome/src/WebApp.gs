@@ -58,6 +58,7 @@ function apiEtat() {
     tauxTvq: p.tauxTvq,
     tolerance: p.tolerance,
     categorieVehicule: p.categorieVehicule,
+    moduleTaxes: p.moduleTaxes,
     pctVehicule: lireKilometrage_(new Date().getFullYear()).pct,
     cleConfiguree: !!props_().getProperty(PROP.CLE_API),
     urlClasseur: ss_().getUrl(),
@@ -170,6 +171,7 @@ function apiAjouterRevenu(d) {
   const montant = versNombre_(d.montant);
   if (montant === null || montant <= 0) throw new Error('Montant invalide');
   if (!String(d.client || '').trim()) throw new Error('Client manquant');
+  if (!String(d.noFacture || '').trim()) throw new Error('N° de facture manquant');
   const taxes = OPTIONS_TAXES_REVENU.indexOf(d.taxes) !== -1 ? d.taxes : OPTIONS_TAXES_REVENU[0];
   ajouterRevenu_(date, d.client, d.description, montant, taxes, d.noFacture);
   return { ok: true };
@@ -407,6 +409,7 @@ function apiModifierRevenu(d) {
   const montant = versNombre_(d.montant);
   if (montant === null || montant <= 0) throw new Error('Montant invalide');
   if (!String(d.client || '').trim()) throw new Error('Client manquant');
+  if (!String(d.noFacture || '').trim()) throw new Error('N° de facture manquant');
   const taxes = OPTIONS_TAXES_REVENU.indexOf(d.taxes) !== -1 ? d.taxes : OPTIONS_TAXES_REVENU[0];
   const verrou = LockService.getScriptLock();
   verrou.waitLock(20000);

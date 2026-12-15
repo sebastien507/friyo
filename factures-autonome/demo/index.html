@@ -212,7 +212,7 @@
     }
     .onglet .ico { font-size: 18px; line-height: 1.2; }
     .onglet.active { background: var(--valmo-nav-active-bg); color: var(--valmo-nav-active); }
-    .onglet .badge { position: absolute; top: 2px; left: calc(50% + 11px); }  /* à droite de la carte de l’icône, sans la toucher */
+    .onglet .badge { position: absolute; top: 2px; left: calc(50% + 13px); }  /* à droite de la carte de l’icône, sans la toucher */
   }
 
   /* ---------- Éléments communs ---------- */
@@ -230,6 +230,30 @@
   .carte { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
   .carte + .carte { margin-top: 12px; }
   .grille-dash > .carte { margin-top: 0; }
+  .grille-dash.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 1099px) { .grille-dash.deux { grid-template-columns: 1fr; } }
+  .entete-carte { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .entete-carte .outils { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .entete-carte .choix-mois { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 9px; }
+
+  /* Tableau façon classeur (revenus) */
+  #formRevenu { max-width: 620px; }
+  .tableur-cadre { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+  .tableur { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+  .tableur th, .tableur td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); border-right: 1px solid var(--border-soft); text-align: left; }
+  .tableur th:last-child, .tableur td:last-child { border-right: 0; }
+  .tableur thead th { position: sticky; top: 0; background: var(--surface-alt); font-family: var(--valmo-figures); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+  .tableur .num { text-align: right; font-family: var(--valmo-figures); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tableur .date, .tableur .nofacture { font-family: var(--valmo-figures); font-variant-numeric: tabular-nums; }
+  .tableur .nofacture.manque { color: var(--text-faint); }
+  .tableur .desc { color: var(--text-muted); white-space: normal; min-width: 90px; }
+  .tableur .taxes { color: var(--text-muted); font-size: 12px; }
+  .tableur tbody tr { cursor: pointer; }
+  .tableur tbody tr:hover { background: var(--accent-soft); }
+  .tableur tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tableur tbody tr.selection { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .tableur tfoot td { font-weight: 600; background: var(--banner); border-bottom: 0; }
+
   .pile { display: grid; gap: 12px; min-width: 0; align-content: start; }
   .pile > .carte { margin-top: 0; }
   .habituelles .valeur-grande { font-family: var(--valmo-figures); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -477,6 +501,7 @@ const PARAMS_DEFAUT = [
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
+  ['MODULE_TAXES_IMPOTS', 'OUI', 'Onglet « Taxes et impôts » (supplément) : OUI pour l\'afficher, NON pour le masquer', '@'],
   // --- Estimation de l'impôt (paramètres 2026 ; à mettre à jour chaque année) ---
   ['IMPOT_ANNEE_PARAMETRES', 2026, 'Année des paramètres d\'impôt ci-dessous (vérifiez-les chaque janvier : ARC et Revenu Québec)', '0'],
   ['IMPOT_FED_PALIERS', '58523;117045;181440;258482', 'Fédéral : seuils des paliers d\'imposition ($), séparés par ;', '@'],
@@ -742,6 +767,8 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   for (let i = 0; i < 12; i++) mois.push({ entrees: 0, sorties: 0 });
   const trimestres = [1, 2, 3, 4].map(function (q) { return { q: q, percues: 0, payees: 0 }; });
   const cats = {};
+  const catsMois = [];
+  for (let i = 0; i < 12; i++) catsMois.push({});
   const r = { revenus: 0, depenses: 0, deductible: 0, tpsPercue: 0, tvqPercue: 0, cti: 0, rti: 0 };
 
   revenus.forEach(function (v) {
@@ -766,18 +793,26 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     if (!cats[nom]) cats[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
     cats[nom].total += Number(d.total) || 0;
     cats[nom].deductible += c.deductible;
+    const cm = catsMois[d.date.getMonth()];
+    if (!cm[nom]) cm[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
+    cm[nom].total += Number(d.total) || 0;
+    cm[nom].deductible += c.deductible;
   });
 
   Object.keys(r).forEach(function (k) { r[k] = arrondir2_(r[k]); });
   mois.forEach(function (m) { m.entrees = arrondir2_(m.entrees); m.sorties = arrondir2_(m.sorties); });
   trimestres.forEach(function (t) { t.net = arrondir2_(t.percues - t.payees); t.percues = arrondir2_(t.percues); t.payees = arrondir2_(t.payees); });
-  const categories = Object.keys(cats).map(function (k) {
-    return { nom: cats[k].nom, total: arrondir2_(cats[k].total), deductible: arrondir2_(cats[k].deductible), t2125: cats[k].t2125 };
-  }).sort(function (a, b) { return b.total - a.total; });
+  const listeCats = function (o) {
+    return Object.keys(o).map(function (k) {
+      return { nom: o[k].nom, total: arrondir2_(o[k].total), deductible: arrondir2_(o[k].deductible), t2125: o[k].t2125 };
+    }).sort(function (a, b) { return b.total - a.total; });
+  };
+  const categories = listeCats(cats);
+  const categoriesMois = catsMois.map(listeCats);
 
   r.net = arrondir2_(r.tpsPercue + r.tvqPercue - r.cti - r.rti);
   r.benefice = arrondir2_(r.revenus - r.deductible);
-  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
+  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories, categoriesMois: categoriesMois };
 }
 
 // ---------------------------------------------------------------- Dépenses habituelles (moyenne mensuelle)
@@ -1054,7 +1089,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
         precedentAPayer: t.echPrec >= iso(auj), aVerifier: DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length, enAttente: 0,
         categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
         tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#', urlClassement: '#',
-        categorieVehicule: P.categorieVehicule, pctVehicule: kmAnnee(annee).pct,
+        categorieVehicule: P.categorieVehicule, moduleTaxes: true, pctVehicule: kmAnnee(annee).pct,
       };
     },
     apiRecentes() {
@@ -1144,6 +1179,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
       if (!r) throw new Error('Revenu introuvable');
       if (!date) throw new Error('Date invalide');
       if (!(montant > 0)) throw new Error('Montant invalide');
+      if (!String(v.noFacture || '').trim()) throw new Error('N° de facture manquant');
       Object.assign(r, { date, client: v.client, description: v.description, montant, taxes: v.taxes, noFacture: v.noFacture });
       return API.apiRevenus(date.getFullYear());
     },
@@ -1195,6 +1231,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
       if (!date) throw new Error('Date invalide');
       if (!(montant > 0)) throw new Error('Montant invalide');
       if (!String(v.client || '').trim()) throw new Error('Client manquant');
+      if (!String(v.noFacture || '').trim()) throw new Error('N° de facture manquant');
       REVENUS.push({ id: REVENUS.length + 100, date, client: v.client, description: v.description || '', noFacture: v.noFacture || '', montant, taxes: v.taxes });
       return { ok: true };
     },
@@ -1231,6 +1268,10 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     <symbol id="chip-vehicule" viewBox="0 0 32 32">
       <circle cx="16" cy="16" r="16" fill="#1C6B4F"/><g transform="translate(4.36 4.6) scale(0.95)" fill="none" stroke="#F4F1EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15.5 H3.5 V11 L7 6.5 H14.5 L18 10.5 H19.5 A1.5 1.5 0 0 1 21 12 V15.5 H19"/><path d="M9 15.5 H15"/><circle cx="7" cy="15.5" r="2"/><circle cx="17" cy="15.5" r="2"/></g>
     </symbol>
+    <symbol id="nav-taxes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <!-- provisoire (en attente de l'icône officielle) : une pièce et un %, au trait de la nav -->
+      <rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9.25 15.25 L14.75 8.75"/><circle cx="9.75" cy="9.5" r="1.25"/><circle cx="14.25" cy="14.5" r="1.25"/>
+    </symbol>
     <symbol id="nav-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3.5" y="3.5" width="7" height="17" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
     </symbol>
@@ -1261,6 +1302,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
       <nav class="nav">
         <button class="valmo-nav-item nav-item active" data-vue="entree" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-entree"/></svg></span>Entrée</button>
         <button class="valmo-nav-item nav-item" data-vue="dashboard" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-dashboard"/></svg></span>Dashboard</button>
+        <button class="valmo-nav-item nav-item" data-vue="taxes" data-module="taxes" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-taxes"/></svg></span>Taxes et impôts</button>
         <button class="valmo-nav-item nav-item" data-vue="verifier" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-a-verifier"/></svg></span>À vérifier <b class="valmo-badge badge" data-badge hidden></b></button>
         <button class="valmo-nav-item nav-item" data-vue="revenu" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-revenus"/></svg></span>Revenus</button>
         <button class="valmo-nav-item nav-item" data-vue="km" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-km"/></svg></span>Kilométrage</button>
@@ -1358,6 +1400,22 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
           <div id="dashContenu"><p class="faible">Chargement…</p></div>
         </section>
 
+        <!-- TAXES ET IMPÔTS (supplément) -->
+        <section id="vue-taxes" class="vue">
+          <div class="titre-page">
+            <div>
+              <h1>Taxes et impôts</h1>
+              <div class="sous-titre">Année <span id="tAnnee"></span></div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn carre" type="button" id="taxesPrec" aria-label="Année précédente">←</button>
+              <button class="btn carre" type="button" id="taxesSuiv" aria-label="Année suivante">→</button>
+              <button class="btn petit" type="button" id="taxesCourante">Aujourd'hui</button>
+            </div>
+          </div>
+          <div id="taxesContenu"><p class="faible">Chargement…</p></div>
+        </section>
+
         <!-- À VÉRIFIER -->
         <section id="vue-verifier" class="vue">
           <div class="titre-page">
@@ -1371,15 +1429,13 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
 
         <!-- REVENUS -->
         <section id="vue-revenu" class="vue">
-          <div class="deux-zones deux-zones-larges">
-          <div>
           <div class="titre-page">
             <div>
               <h1 id="revTitre">Nouveau revenu</h1>
               <div class="sous-titre" id="revSousTitre">Enregistre une facture émise à un client. TPS et TVQ sont calculées.</div>
             </div>
           </div>
-          <form id="formRevenu" class="carte formulaire" autocomplete="off" style="max-width:none">
+          <form id="formRevenu" class="carte formulaire" autocomplete="off">
             <div class="champ">
               <span class="etiquette">Date</span>
               <div style="display:flex;gap:8px">
@@ -1391,7 +1447,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
             <label class="champ"><span class="etiquette">Description <span class="opt">(optionnel)</span></span><input name="description" type="text"></label>
             <div class="deux-col">
               <label class="champ"><span class="etiquette">Montant avant taxes</span><input name="montant" type="text" inputmode="decimal" required placeholder="0,00"></label>
-              <label class="champ"><span class="etiquette">N° facture <span class="opt">(optionnel)</span></span><input name="noFacture" type="text"></label>
+              <label class="champ"><span class="etiquette">N° facture</span><input name="noFacture" type="text" required></label>
             </div>
             <div class="champ">
               <span class="etiquette">Taxes facturées</span>
@@ -1409,20 +1465,18 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
               <button class="btn btn-danger" type="button" id="revSupprimer">Supprimer</button>
             </div>
           </form>
-          </div>
 
-          <aside>
-            <div class="titre-page" style="margin-bottom:10px;align-items:center">
+          <div class="titre-page" style="margin:28px 0 10px;align-items:center">
+            <div>
               <h2 style="margin:0">Revenus <span id="revAnnee"></span></h2>
-              <div style="display:flex;gap:6px">
-                <button class="btn carre" type="button" id="revPrec" aria-label="Année précédente">←</button>
-                <button class="btn carre" type="button" id="revSuiv" aria-label="Année suivante">→</button>
-              </div>
+              <div id="revTotaux" class="faible" style="font-size:12px;margin-top:2px"></div>
             </div>
-            <div id="revTotaux" class="faible" style="font-size:12px;margin:-4px 0 10px"></div>
-            <div id="listeRevenus"><p class="faible">Chargement…</p></div>
-          </aside>
+            <div style="display:flex;gap:6px">
+              <button class="btn carre" type="button" id="revPrec" aria-label="Année précédente">←</button>
+              <button class="btn carre" type="button" id="revSuiv" aria-label="Année suivante">→</button>
+            </div>
           </div>
+          <div id="listeRevenus"><p class="faible">Chargement…</p></div>
         </section>
 
         <!-- KILOMÉTRAGE -->
@@ -1506,6 +1560,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
   <nav class="valmo-nav-item onglets">
     <button class="valmo-nav-item onglet active" data-vue="entree" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-entree"/></svg></span>Entrée</button>
     <button class="valmo-nav-item onglet" data-vue="dashboard" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-dashboard"/></svg></span>Dashboard</button>
+    <button class="valmo-nav-item onglet" data-vue="taxes" data-module="taxes" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-taxes"/></svg></span>Taxes</button>
     <button class="valmo-nav-item onglet" data-vue="verifier" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-a-verifier"/></svg></span>À vérifier<b class="valmo-badge badge" data-badge hidden></b></button>
     <button class="valmo-nav-item onglet" data-vue="revenu" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-revenus"/></svg></span>Revenus</button>
     <button class="valmo-nav-item onglet" data-vue="km" type="button"><span class="ico"><svg aria-hidden="true" focusable="false"><use href="#nav-km"/></svg></span>Km</button>
@@ -1586,6 +1641,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     $$('[data-vue]').forEach((o) => o.classList.toggle('active', o.dataset.vue === nom));
     if (nom === 'verifier') chargerAVerifier();
     if (nom === 'dashboard') chargerDashboard();
+    if (nom === 'taxes') chargerTaxes();
     if (nom === 'km') chargerKm();
     if (nom === 'revenu') chargerRevenus();
     window.scrollTo(0, 0);
@@ -1597,6 +1653,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     chargerRecentes();
     if (vueActive === 'verifier') chargerAVerifier();
     if (vueActive === 'dashboard') chargerDashboard();
+    if (vueActive === 'taxes') chargerTaxes();
     if (vueActive === 'km') chargerKm();
     if (vueActive === 'revenu') chargerRevenus();
   }
@@ -1621,6 +1678,10 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     $('#rPrecedentTexte').textContent = ETAT.trimestrePrecedent + ' : ' + fmt(ETAT.montantPrecedent) + ' à remettre au plus tard le ' + ETAT.echeancePrecedente;
     $('#rCle').hidden = ETAT.cleConfiguree;
     majBadge(ETAT.aVerifier);
+    // Onglet « Taxes et impôts » : supplément, affiché selon le réglage MODULE_TAXES_IMPOTS.
+    const taxes = ETAT.moduleTaxes !== false;
+    $$('[data-module=taxes]').forEach((b) => { b.hidden = !taxes; });
+    if (!taxes && vueActive === 'taxes') afficherVue('dashboard');
     $$('[data-lien=dossier]').forEach((a) => { a.href = ETAT.urlDossier; });
     $$('[data-lien=classement]').forEach((a) => { a.href = ETAT.urlClassement || ETAT.urlDossier; });
     $$('[data-lien=classeur]').forEach((a) => { a.href = ETAT.urlClasseur; });
@@ -1790,7 +1851,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
       ? h('div', { class: 'bandeau att' }, h('span', { class: 'rond' }, '!'),
           h('div', {}, h('strong', {}, d.aVerifier + ' facture(s) à vérifier'), h('small', {}, 'Les totaux les incluent déjà.')))
       : h('div', { class: 'bandeau ok' }, h('span', { class: 'rond' }, '✓'),
-          h('div', {}, h('strong', {}, 'Toutes les factures sont vérifiées'), h('small', {}, 'Taxes nettes de l\'année : ' + fmt(t.net))));
+          h('div', {}, h('strong', {}, 'Toutes les factures sont vérifiées'), h('small', {}, 'Les totaux sont à jour.')));
 
     zoneD.replaceChildren(
       h('div', { class: 'grille-tuiles' },
@@ -1799,20 +1860,70 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
         tuile('Dépenses déductibles', fmt(t.deductible)),
         tuile('Bénéfice net estimé', fmt(t.benefice)),
         bandeau),
-      h('div', { class: 'grille-dash' },
+      h('div', { class: 'grille-dash deux' },
         h('div', { class: 'pile' },
           h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
             h('div', { class: 'legende' },
               h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Entrées (revenus)'),
               h('span', {}, h('i', { style: { background: 'var(--serie-sorties)' } }), 'Sorties (dépenses)'))),
           carteHabituelles(d.habituelles, d.annee)),
+        carteCategories(d)));
+  }
+
+  // ---------- Taxes et impôts (supplément) ----------
+  let anneeTaxes = new Date().getFullYear();
+  $('#taxesPrec').addEventListener('click', () => { anneeTaxes--; chargerTaxes(); });
+  $('#taxesSuiv').addEventListener('click', () => { anneeTaxes++; chargerTaxes(); });
+  $('#taxesCourante').addEventListener('click', () => { anneeTaxes = new Date().getFullYear(); chargerTaxes(); });
+
+  async function chargerTaxes() {
+    $('#tAnnee').textContent = anneeTaxes;
+    const zone = $('#taxesContenu');
+    zone.replaceChildren(h('p', { class: 'faible' }, 'Chargement…'));
+    let d;
+    try { d = await serveur('apiDashboard', anneeTaxes); } catch (e) { zone.replaceChildren(h('p', { class: 'faible' }, 'Erreur : ' + e.message)); return; }
+    if (d.annee !== anneeTaxes) return; // réponse périmée
+    zone.replaceChildren(
+      h('div', { class: 'grille-dash deux' },
         h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
           h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
-            'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
+            'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(d.totaux.net) + '.'),
           ...listeTrimestres(d)),
-        h('div', { class: 'carte' }, h('div', { class: 'etiquette', style: { marginBottom: '14px' } }, 'Par catégorie'), ...listeCategories(d))),
-      d.impots ? carteImpots(d) : null,
-      carteDeclaration(d));
+        carteDeclaration(d)),
+      d.impots ? carteImpots(d) : null);
+  }
+
+  // ---------- Dépenses par catégorie : année ou mois ----------
+  let catPeriode = 'annee';   // 'annee' ou l'indice du mois (0 à 11)
+  function carteCategories(d) {
+    const carte = h('div', { class: 'carte' });
+    const moisAvecDepenses = (d.categoriesMois || []).map((l, i) => (l.length ? i : -1)).filter((i) => i !== -1);
+    const rendre = () => {
+      const cats = catPeriode === 'annee' ? d.categories : (d.categoriesMois || [])[catPeriode] || [];
+      const seg = h('div', { class: 'segment' },
+        h('button', { type: 'button', class: catPeriode === 'annee' ? 'actif' : '', onclick: () => { catPeriode = 'annee'; rendre(); } }, 'Année'),
+        h('button', { type: 'button', class: catPeriode !== 'annee' ? 'actif' : '', onclick: () => {
+          if (catPeriode !== 'annee') return;
+          const m = new Date().getMonth();
+          catPeriode = d.annee === new Date().getFullYear() && moisAvecDepenses.indexOf(m) !== -1 ? m
+            : (moisAvecDepenses.length ? moisAvecDepenses[moisAvecDepenses.length - 1] : 0);
+          rendre();
+        } }, 'Mois'));
+      let choixMois = null;
+      if (catPeriode !== 'annee') {
+        choixMois = h('select', { class: 'choix-mois', 'aria-label': 'Mois' },
+          ...NOMS_MOIS.map((n, i) => h('option', { value: String(i) },
+            n.charAt(0).toUpperCase() + n.slice(1) + (moisAvecDepenses.indexOf(i) === -1 ? ' (aucune)' : ''))));
+        choixMois.value = String(catPeriode);
+        choixMois.addEventListener('change', () => { catPeriode = Number(choixMois.value); rendre(); });
+      }
+      const vide = catPeriode === 'annee' ? 'Aucune dépense cette année.' : 'Aucune dépense en ' + NOMS_MOIS[catPeriode] + ' ' + d.annee + '.';
+      carte.replaceChildren(
+        h('div', { class: 'entete-carte' }, h('div', { class: 'etiquette' }, 'Par catégorie'), h('div', { class: 'outils' }, seg, choixMois)),
+        ...listeCategories(cats, vide));
+    };
+    rendre();
+    return carte;
   }
 
   const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -1883,9 +1994,9 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     });
   }
 
-  function listeCategories(d) {
-    if (!d.categories.length) return [h('p', { class: 'faible' }, 'Aucune dépense cette année.')];
-    return d.categories.map((c) => {
+  function listeCategories(categories, vide) {
+    if (!categories.length) return [h('p', { class: 'faible' }, vide)];
+    return categories.map((c) => {
       const pct = c.total > 0 ? Math.max(0, Math.min(100, Math.round((c.deductible / c.total) * 100))) : 0;
       const couleur = couleurCategorie(c.nom);
       return h('div', { class: 'ligne-liste' },
@@ -2014,7 +2125,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     lignes.push('Revenu net estimé : ' + fmt(d.totaux.benefice));
     const texte = lignes.join('\n');
     const pre = h('pre', { class: 'texte-copier' }, texte);
-    return h('div', { class: 'carte', style: { marginTop: '12px' } },
+    return h('div', { class: 'carte' },
       h('h2', {}, 'À déclarer en dépenses (T2125 / TP-80-V)'), pre,
       h('button', { class: 'btn', type: 'button', onclick: async () => {
         try { await navigator.clipboard.writeText(texte); toast('Résumé copié'); }
@@ -2332,24 +2443,37 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     anneeRev = r.annee;
     $('#revAnnee').textContent = r.annee;
     $('#revTotaux').textContent = r.liste.length
-      ? r.liste.length + ' revenu(s) · ' + fmt(r.montant) + ' avant taxes · TPS ' + fmt(r.tps) + ' · TVQ ' + fmt(r.tvq)
+      ? 'Cliquez une ligne pour la modifier ou la supprimer.'
       : '';
     if (!r.liste.length) {
       $('#listeRevenus').replaceChildren(h('p', { class: 'faible' }, 'Aucun revenu en ' + r.annee + '.'));
       return;
     }
-    $('#listeRevenus').replaceChildren(...r.liste.map((v) => h('button', {
-      type: 'button',
-      class: 'recente' + (revEdition && revEdition.ligne === v.ligne ? ' selection' : ''),
+    // Tableau façon classeur : une ligne par facture, en ordre de date, total en bas.
+    const lignes = r.liste.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.ligne - b.ligne));
+    const num = (n) => h('td', { class: 'num' }, fmt(n));
+    const corps = lignes.map((v) => h('tr', {
+      class: revEdition && revEdition.ligne === v.ligne ? 'selection' : null,
+      tabindex: '0', title: 'Modifier ou supprimer',
+      'data-ligne': String(v.ligne),
       onclick: () => editerRevenu(v),
-      title: 'Modifier ou supprimer',
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editerRevenu(v); } },
     },
-      h('div', { class: 'haut' },
-        h('span', { class: 'point', style: { background: 'var(--cat-green)' } }),
-        h('span', { class: 'txt' }, v.client + (v.noFacture ? ' · ' + v.noFacture : '')),
-        h('span', { class: 'km' }, fmt(v.montant))),
-      h('div', { class: 'bas' }, dateLongue(v.date) + (v.description ? ' · ' + v.description : '') + ' · ' +
-        (v.taxes === 'Aucune' ? 'sans taxes' : v.taxes === 'TPS seulement' ? 'TPS seulement' : 'total ' + fmt(v.total))))));
+      h('td', { class: 'date' }, v.date),
+      h('td', { class: v.noFacture ? 'nofacture' : 'nofacture manque' }, v.noFacture || '—'),
+      h('td', {}, v.client),
+      h('td', { class: 'desc' }, v.description),
+      h('td', { class: 'taxes' }, v.taxes === 'Aucune' ? 'Aucune' : v.taxes === 'TPS seulement' ? 'TPS' : 'TPS + TVQ'),
+      num(v.montant), num(v.tps), num(v.tvq), num(v.total)));
+    const th = (t, cls) => h('th', { class: cls || null, scope: 'col' }, t);
+    $('#listeRevenus').replaceChildren(h('div', { class: 'tableur-cadre' },
+      h('table', { class: 'tableur' },
+        h('thead', {}, h('tr', {}, th('Date'), th('N° facture'), th('Client'), th('Description'), th('Taxes'),
+          th('Montant', 'num'), th('TPS', 'num'), th('TVQ', 'num'), th('Total', 'num'))),
+        h('tbody', {}, ...corps),
+        h('tfoot', {}, h('tr', {},
+          h('td', { colspan: '5' }, 'Total ' + r.annee + ' · ' + r.liste.length + ' facture(s)'),
+          num(r.montant), num(r.tps), num(r.tvq), num(r.total))))));
   }
 
   function editerRevenu(v) {
@@ -2365,7 +2489,9 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     $('#revEnregistrer').textContent = 'Enregistrer les modifications';
     $('#revActionsEdition').hidden = false;
     reinitialiserSuppression();
-    $$('#listeRevenus .recente').forEach((b) => b.classList.remove('selection'));
+    $$('#listeRevenus tr.selection').forEach((b) => b.classList.remove('selection'));
+    const tr = $('#listeRevenus tr[data-ligne="' + v.ligne + '"]');
+    if (tr) tr.classList.add('selection');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2379,7 +2505,7 @@ function estimerImpots_(revenuNet, revenusBruts, f, versements) {
     $('#revEnregistrer').textContent = 'Enregistrer le revenu';
     $('#revActionsEdition').hidden = true;
     reinitialiserSuppression();
-    $$('#listeRevenus .recente').forEach((b) => b.classList.remove('selection'));
+    $$('#listeRevenus tr.selection').forEach((b) => b.classList.remove('selection'));
   }
 
   function reinitialiserSuppression() {

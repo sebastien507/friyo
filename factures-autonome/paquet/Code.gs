@@ -553,6 +553,7 @@ const PARAMS_DEFAUT = [
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
+  ['MODULE_TAXES_IMPOTS', 'OUI', 'Onglet « Taxes et impôts » (supplément) : OUI pour l\'afficher, NON pour le masquer', '@'],
   // --- Estimation de l'impôt (paramètres 2026 ; à mettre à jour chaque année) ---
   ['IMPOT_ANNEE_PARAMETRES', 2026, 'Année des paramètres d\'impôt ci-dessous (vérifiez-les chaque janvier : ARC et Revenu Québec)', '0'],
   ['IMPOT_FED_PALIERS', '58523;117045;181440;258482', 'Fédéral : seuils des paliers d\'imposition ($), séparés par ;', '@'],
@@ -820,6 +821,8 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   for (let i = 0; i < 12; i++) mois.push({ entrees: 0, sorties: 0 });
   const trimestres = [1, 2, 3, 4].map(function (q) { return { q: q, percues: 0, payees: 0 }; });
   const cats = {};
+  const catsMois = [];
+  for (let i = 0; i < 12; i++) catsMois.push({});
   const r = { revenus: 0, depenses: 0, deductible: 0, tpsPercue: 0, tvqPercue: 0, cti: 0, rti: 0 };
 
   revenus.forEach(function (v) {
@@ -844,18 +847,26 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     if (!cats[nom]) cats[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
     cats[nom].total += Number(d.total) || 0;
     cats[nom].deductible += c.deductible;
+    const cm = catsMois[d.date.getMonth()];
+    if (!cm[nom]) cm[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
+    cm[nom].total += Number(d.total) || 0;
+    cm[nom].deductible += c.deductible;
   });
 
   Object.keys(r).forEach(function (k) { r[k] = arrondir2_(r[k]); });
   mois.forEach(function (m) { m.entrees = arrondir2_(m.entrees); m.sorties = arrondir2_(m.sorties); });
   trimestres.forEach(function (t) { t.net = arrondir2_(t.percues - t.payees); t.percues = arrondir2_(t.percues); t.payees = arrondir2_(t.payees); });
-  const categories = Object.keys(cats).map(function (k) {
-    return { nom: cats[k].nom, total: arrondir2_(cats[k].total), deductible: arrondir2_(cats[k].deductible), t2125: cats[k].t2125 };
-  }).sort(function (a, b) { return b.total - a.total; });
+  const listeCats = function (o) {
+    return Object.keys(o).map(function (k) {
+      return { nom: o[k].nom, total: arrondir2_(o[k].total), deductible: arrondir2_(o[k].deductible), t2125: o[k].t2125 };
+    }).sort(function (a, b) { return b.total - a.total; });
+  };
+  const categories = listeCats(cats);
+  const categoriesMois = catsMois.map(listeCats);
 
   r.net = arrondir2_(r.tpsPercue + r.tvqPercue - r.cti - r.rti);
   r.benefice = arrondir2_(r.revenus - r.deductible);
-  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
+  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories, categoriesMois: categoriesMois };
 }
 
 // ---------------------------------------------------------------- Dépenses habituelles (moyenne mensuelle)
@@ -1085,6 +1096,7 @@ function lireParams_() {
     dossierClassement: String(valeurs.DOSSIER_CLASSEMENT || DOSSIERS.TRAITEES).trim(),
     modele: String(valeurs.MODELE_CLAUDE || 'claude-opus-5-5').trim(),
     effort: String(valeurs.EFFORT_CLAUDE || 'low').trim().toLowerCase(),
+    moduleTaxes: String(valeurs.MODULE_TAXES_IMPOTS === undefined ? 'OUI' : valeurs.MODULE_TAXES_IMPOTS).trim().toUpperCase() !== 'NON',
     categories: categories,
     fiscal: {
       annee: num_(valeurs.IMPOT_ANNEE_PARAMETRES, 2026),
@@ -1606,6 +1618,7 @@ function apiEtat() {
     tauxTvq: p.tauxTvq,
     tolerance: p.tolerance,
     categorieVehicule: p.categorieVehicule,
+    moduleTaxes: p.moduleTaxes,
     pctVehicule: lireKilometrage_(new Date().getFullYear()).pct,
     cleConfiguree: !!props_().getProperty(PROP.CLE_API),
     urlClasseur: ss_().getUrl(),
@@ -1718,6 +1731,7 @@ function apiAjouterRevenu(d) {
   const montant = versNombre_(d.montant);
   if (montant === null || montant <= 0) throw new Error('Montant invalide');
   if (!String(d.client || '').trim()) throw new Error('Client manquant');
+  if (!String(d.noFacture || '').trim()) throw new Error('N° de facture manquant');
   const taxes = OPTIONS_TAXES_REVENU.indexOf(d.taxes) !== -1 ? d.taxes : OPTIONS_TAXES_REVENU[0];
   ajouterRevenu_(date, d.client, d.description, montant, taxes, d.noFacture);
   return { ok: true };
@@ -1955,6 +1969,7 @@ function apiModifierRevenu(d) {
   const montant = versNombre_(d.montant);
   if (montant === null || montant <= 0) throw new Error('Montant invalide');
   if (!String(d.client || '').trim()) throw new Error('Client manquant');
+  if (!String(d.noFacture || '').trim()) throw new Error('N° de facture manquant');
   const taxes = OPTIONS_TAXES_REVENU.indexOf(d.taxes) !== -1 ? d.taxes : OPTIONS_TAXES_REVENU[0];
   const verrou = LockService.getScriptLock();
   verrou.waitLock(20000);

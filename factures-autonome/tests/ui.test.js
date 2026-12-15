@@ -124,19 +124,32 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   await page.waitForSelector('#dashContenu .grille-dash');
   assert.strictEqual(await page.locator('#dashContenu svg rect').count() > 5, true);
   assert.ok((await page.textContent('#dashContenu')).includes('Véhicule'));
-  assert.ok((await page.textContent('#dashContenu')).includes('Impôt estimé 2026'));
-  assert.ok((await page.textContent('#dashContenu')).includes('non cumulatif'));
+  // Le Dashboard ne montre plus ce qui relève du gouvernement
+  assert.ok(!(await page.textContent('#dashContenu')).includes('Impôt estimé 2026'));
+  assert.ok(!(await page.textContent('#dashContenu')).includes('non cumulatif'));
+  // Catégories par mois
+  await page.click('#dashContenu .segment >> text=Mois');
+  await page.waitForSelector('#dashContenu select.choix-mois');
+  await page.click('#dashContenu .segment >> text=Année');
+  assert.strictEqual(await page.locator('#dashContenu select.choix-mois').count(), 0);
+  if (captures) await page.screenshot({ path: path.join(captures, 'mobile-dashboard.png') });
+
+  // Taxes et impôts (supplément)
+  await page.click('.onglet[data-vue=taxes]');
+  await page.waitForSelector('#taxesContenu .grille-dash');
+  assert.ok((await page.textContent('#taxesContenu')).includes('Impôt estimé 2026'));
+  assert.ok((await page.textContent('#taxesContenu')).includes('non cumulatif'));
   // Versements d'impôt : liste, puis ajout d'une cotisation REER
   await page.waitForSelector('text=Acompte Québec (Revenu Québec)');
-  await page.selectOption('#dashContenu select[name=type]', 'Cotisation REER');
-  await page.fill('#dashContenu input[name=montant]', '2500');
-  await page.click('#dashContenu >> text=Ajouter pour 2026');
+  await page.selectOption('#taxesContenu select[name=type]', 'Cotisation REER');
+  await page.fill('#taxesContenu input[name=montant]', '2500');
+  await page.click('#taxesContenu >> text=Ajouter pour 2026');
   await page.waitForFunction(() => window.__versement);
   const vers = await page.evaluate(() => window.__versement);
   assert.strictEqual(vers.type, 'Cotisation REER');
   assert.strictEqual(vers.anneeImpot, 2026);
   assert.strictEqual(vers.montant, '2500');
-  if (captures) await page.screenshot({ path: path.join(captures, 'mobile-dashboard.png') });
+  if (captures) await page.screenshot({ path: path.join(captures, 'mobile-taxes.png') });
 
   // À vérifier : écart détecté puis corrigé en un clic
   await page.click('.onglet[data-vue=verifier]');
@@ -178,6 +191,7 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   await page.click('.onglet[data-vue=revenu]');
   await page.fill('input[name=client]', 'Client inc.');
   await page.fill('#formRevenu input[name=montant]', '1000,00');
+  await page.fill('#formRevenu input[name=noFacture]', '2026-040');
   assert.ok(sansEspaces(await page.textContent('#apercuRevenu')).includes('1149,75'));
   await page.click('#segTaxes button[data-valeur=Aucune]');
   assert.ok(sansEspaces(await page.textContent('#apercuRevenu')).includes('Total1000,00'));
@@ -187,11 +201,12 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   const rev = await page.evaluate(() => window.__revenu);
   assert.strictEqual(rev.montant, '1000,00');
   assert.strictEqual(rev.taxes, 'Aucune');
+  assert.strictEqual(rev.noFacture, '2026-040');
 
   // Liste des revenus : modifier un montant, puis supprimer
-  await page.waitForSelector('#listeRevenus button.recente');
-  assert.strictEqual(await page.locator('#listeRevenus button.recente').count(), 2);
-  await page.click('#listeRevenus button.recente >> nth=0');
+  await page.waitForSelector('#listeRevenus tbody tr');
+  assert.strictEqual(await page.locator('#listeRevenus tbody tr').count(), 2);
+  await page.click('#listeRevenus tbody tr >> nth=1');
   assert.strictEqual(await page.textContent('#revTitre'), 'Modifier le revenu');
   assert.strictEqual(await page.inputValue('#formRevenu input[name=client]'), 'Taktik');
   await page.fill('#formRevenu input[name=montant]', '4900,50');
@@ -203,13 +218,13 @@ const sansEspaces = (s) => s.replace(/\s/g, '');
   assert.strictEqual(modif.montant, '4900,50');
   assert.strictEqual(modif.avant.montant, 4875);
   await page.waitForFunction(() => document.querySelector('#revTitre').textContent === 'Nouveau revenu');
-  await page.click('#listeRevenus button.recente >> nth=1');
+  await page.click('#listeRevenus tbody tr >> nth=0');
   await page.click('#revSupprimer');
   assert.strictEqual(await page.evaluate(() => window.__suppr), undefined, 'un seul toucher ne supprime pas');
   await page.click('#revSupprimer');
   await page.waitForFunction(() => window.__suppr);
   assert.strictEqual((await page.evaluate(() => window.__suppr)).ligne, 2);
-  await page.waitForFunction(() => document.querySelectorAll('#listeRevenus button.recente').length === 1);
+  await page.waitForFunction(() => document.querySelectorAll('#listeRevenus tbody tr').length === 1);
 
   // --- Ordinateur ---
   const pc = await navigateur.newContext({ viewport: { width: 1440, height: 900 } });

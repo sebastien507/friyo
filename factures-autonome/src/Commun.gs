@@ -55,6 +55,7 @@ function lireParams_() {
     dossierClassement: String(valeurs.DOSSIER_CLASSEMENT || DOSSIERS.TRAITEES).trim(),
     modele: String(valeurs.MODELE_CLAUDE || 'claude-opus-5-5').trim(),
     effort: String(valeurs.EFFORT_CLAUDE || 'low').trim().toLowerCase(),
+    moduleTaxes: String(valeurs.MODULE_TAXES_IMPOTS === undefined ? 'OUI' : valeurs.MODULE_TAXES_IMPOTS).trim().toUpperCase() !== 'NON',
     categories: categories,
     fiscal: {
       annee: num_(valeurs.IMPOT_ANNEE_PARAMETRES, 2026),

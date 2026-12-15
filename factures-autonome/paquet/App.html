@@ -71,6 +71,7 @@
     $$('[data-vue]').forEach((o) => o.classList.toggle('active', o.dataset.vue === nom));
     if (nom === 'verifier') chargerAVerifier();
     if (nom === 'dashboard') chargerDashboard();
+    if (nom === 'taxes') chargerTaxes();
     if (nom === 'km') chargerKm();
     if (nom === 'revenu') chargerRevenus();
     window.scrollTo(0, 0);
@@ -82,6 +83,7 @@
     chargerRecentes();
     if (vueActive === 'verifier') chargerAVerifier();
     if (vueActive === 'dashboard') chargerDashboard();
+    if (vueActive === 'taxes') chargerTaxes();
     if (vueActive === 'km') chargerKm();
     if (vueActive === 'revenu') chargerRevenus();
   }
@@ -106,6 +108,10 @@
     $('#rPrecedentTexte').textContent = ETAT.trimestrePrecedent + ' : ' + fmt(ETAT.montantPrecedent) + ' à remettre au plus tard le ' + ETAT.echeancePrecedente;
     $('#rCle').hidden = ETAT.cleConfiguree;
     majBadge(ETAT.aVerifier);
+    // Onglet « Taxes et impôts » : supplément, affiché selon le réglage MODULE_TAXES_IMPOTS.
+    const taxes = ETAT.moduleTaxes !== false;
+    $$('[data-module=taxes]').forEach((b) => { b.hidden = !taxes; });
+    if (!taxes && vueActive === 'taxes') afficherVue('dashboard');
     $$('[data-lien=dossier]').forEach((a) => { a.href = ETAT.urlDossier; });
     $$('[data-lien=classement]').forEach((a) => { a.href = ETAT.urlClassement || ETAT.urlDossier; });
     $$('[data-lien=classeur]').forEach((a) => { a.href = ETAT.urlClasseur; });
@@ -275,7 +281,7 @@
       ? h('div', { class: 'bandeau att' }, h('span', { class: 'rond' }, '!'),
           h('div', {}, h('strong', {}, d.aVerifier + ' facture(s) à vérifier'), h('small', {}, 'Les totaux les incluent déjà.')))
       : h('div', { class: 'bandeau ok' }, h('span', { class: 'rond' }, '✓'),
-          h('div', {}, h('strong', {}, 'Toutes les factures sont vérifiées'), h('small', {}, 'Taxes nettes de l\'année : ' + fmt(t.net))));
+          h('div', {}, h('strong', {}, 'Toutes les factures sont vérifiées'), h('small', {}, 'Les totaux sont à jour.')));
 
     zoneD.replaceChildren(
       h('div', { class: 'grille-tuiles' },
@@ -284,20 +290,70 @@
         tuile('Dépenses déductibles', fmt(t.deductible)),
         tuile('Bénéfice net estimé', fmt(t.benefice)),
         bandeau),
-      h('div', { class: 'grille-dash' },
+      h('div', { class: 'grille-dash deux' },
         h('div', { class: 'pile' },
           h('div', { class: 'carte graph' }, h('h2', {}, 'Entrées vs sorties par mois'), graphiqueMois(d.mois),
             h('div', { class: 'legende' },
               h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Entrées (revenus)'),
               h('span', {}, h('i', { style: { background: 'var(--serie-sorties)' } }), 'Sorties (dépenses)'))),
           carteHabituelles(d.habituelles, d.annee)),
+        carteCategories(d)));
+  }
+
+  // ---------- Taxes et impôts (supplément) ----------
+  let anneeTaxes = new Date().getFullYear();
+  $('#taxesPrec').addEventListener('click', () => { anneeTaxes--; chargerTaxes(); });
+  $('#taxesSuiv').addEventListener('click', () => { anneeTaxes++; chargerTaxes(); });
+  $('#taxesCourante').addEventListener('click', () => { anneeTaxes = new Date().getFullYear(); chargerTaxes(); });
+
+  async function chargerTaxes() {
+    $('#tAnnee').textContent = anneeTaxes;
+    const zone = $('#taxesContenu');
+    zone.replaceChildren(h('p', { class: 'faible' }, 'Chargement…'));
+    let d;
+    try { d = await serveur('apiDashboard', anneeTaxes); } catch (e) { zone.replaceChildren(h('p', { class: 'faible' }, 'Erreur : ' + e.message)); return; }
+    if (d.annee !== anneeTaxes) return; // réponse périmée
+    zone.replaceChildren(
+      h('div', { class: 'grille-dash deux' },
         h('div', { class: 'carte' }, h('h2', { style: { marginBottom: '4px' } }, 'TPS + TVQ à remettre par trimestre'),
           h('p', { class: 'faible', style: { fontSize: '12px', margin: '0 0 12px' } },
-            'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(t.net) + '.'),
+            'Chaque montant ne compte que les ventes et achats de son trimestre (non cumulatif). Total de l\'année : ' + fmt(d.totaux.net) + '.'),
           ...listeTrimestres(d)),
-        h('div', { class: 'carte' }, h('div', { class: 'etiquette', style: { marginBottom: '14px' } }, 'Par catégorie'), ...listeCategories(d))),
-      d.impots ? carteImpots(d) : null,
-      carteDeclaration(d));
+        carteDeclaration(d)),
+      d.impots ? carteImpots(d) : null);
+  }
+
+  // ---------- Dépenses par catégorie : année ou mois ----------
+  let catPeriode = 'annee';   // 'annee' ou l'indice du mois (0 à 11)
+  function carteCategories(d) {
+    const carte = h('div', { class: 'carte' });
+    const moisAvecDepenses = (d.categoriesMois || []).map((l, i) => (l.length ? i : -1)).filter((i) => i !== -1);
+    const rendre = () => {
+      const cats = catPeriode === 'annee' ? d.categories : (d.categoriesMois || [])[catPeriode] || [];
+      const seg = h('div', { class: 'segment' },
+        h('button', { type: 'button', class: catPeriode === 'annee' ? 'actif' : '', onclick: () => { catPeriode = 'annee'; rendre(); } }, 'Année'),
+        h('button', { type: 'button', class: catPeriode !== 'annee' ? 'actif' : '', onclick: () => {
+          if (catPeriode !== 'annee') return;
+          const m = new Date().getMonth();
+          catPeriode = d.annee === new Date().getFullYear() && moisAvecDepenses.indexOf(m) !== -1 ? m
+            : (moisAvecDepenses.length ? moisAvecDepenses[moisAvecDepenses.length - 1] : 0);
+          rendre();
+        } }, 'Mois'));
+      let choixMois = null;
+      if (catPeriode !== 'annee') {
+        choixMois = h('select', { class: 'choix-mois', 'aria-label': 'Mois' },
+          ...NOMS_MOIS.map((n, i) => h('option', { value: String(i) },
+            n.charAt(0).toUpperCase() + n.slice(1) + (moisAvecDepenses.indexOf(i) === -1 ? ' (aucune)' : ''))));
+        choixMois.value = String(catPeriode);
+        choixMois.addEventListener('change', () => { catPeriode = Number(choixMois.value); rendre(); });
+      }
+      const vide = catPeriode === 'annee' ? 'Aucune dépense cette année.' : 'Aucune dépense en ' + NOMS_MOIS[catPeriode] + ' ' + d.annee + '.';
+      carte.replaceChildren(
+        h('div', { class: 'entete-carte' }, h('div', { class: 'etiquette' }, 'Par catégorie'), h('div', { class: 'outils' }, seg, choixMois)),
+        ...listeCategories(cats, vide));
+    };
+    rendre();
+    return carte;
   }
 
   const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -368,9 +424,9 @@
     });
   }
 
-  function listeCategories(d) {
-    if (!d.categories.length) return [h('p', { class: 'faible' }, 'Aucune dépense cette année.')];
-    return d.categories.map((c) => {
+  function listeCategories(categories, vide) {
+    if (!categories.length) return [h('p', { class: 'faible' }, vide)];
+    return categories.map((c) => {
       const pct = c.total > 0 ? Math.max(0, Math.min(100, Math.round((c.deductible / c.total) * 100))) : 0;
       const couleur = couleurCategorie(c.nom);
       return h('div', { class: 'ligne-liste' },
@@ -499,7 +555,7 @@
     lignes.push('Revenu net estimé : ' + fmt(d.totaux.benefice));
     const texte = lignes.join('\n');
     const pre = h('pre', { class: 'texte-copier' }, texte);
-    return h('div', { class: 'carte', style: { marginTop: '12px' } },
+    return h('div', { class: 'carte' },
       h('h2', {}, 'À déclarer en dépenses (T2125 / TP-80-V)'), pre,
       h('button', { class: 'btn', type: 'button', onclick: async () => {
         try { await navigator.clipboard.writeText(texte); toast('Résumé copié'); }
@@ -817,24 +873,37 @@
     anneeRev = r.annee;
     $('#revAnnee').textContent = r.annee;
     $('#revTotaux').textContent = r.liste.length
-      ? r.liste.length + ' revenu(s) · ' + fmt(r.montant) + ' avant taxes · TPS ' + fmt(r.tps) + ' · TVQ ' + fmt(r.tvq)
+      ? 'Cliquez une ligne pour la modifier ou la supprimer.'
       : '';
     if (!r.liste.length) {
       $('#listeRevenus').replaceChildren(h('p', { class: 'faible' }, 'Aucun revenu en ' + r.annee + '.'));
       return;
     }
-    $('#listeRevenus').replaceChildren(...r.liste.map((v) => h('button', {
-      type: 'button',
-      class: 'recente' + (revEdition && revEdition.ligne === v.ligne ? ' selection' : ''),
+    // Tableau façon classeur : une ligne par facture, en ordre de date, total en bas.
+    const lignes = r.liste.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.ligne - b.ligne));
+    const num = (n) => h('td', { class: 'num' }, fmt(n));
+    const corps = lignes.map((v) => h('tr', {
+      class: revEdition && revEdition.ligne === v.ligne ? 'selection' : null,
+      tabindex: '0', title: 'Modifier ou supprimer',
+      'data-ligne': String(v.ligne),
       onclick: () => editerRevenu(v),
-      title: 'Modifier ou supprimer',
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editerRevenu(v); } },
     },
-      h('div', { class: 'haut' },
-        h('span', { class: 'point', style: { background: 'var(--cat-green)' } }),
-        h('span', { class: 'txt' }, v.client + (v.noFacture ? ' · ' + v.noFacture : '')),
-        h('span', { class: 'km' }, fmt(v.montant))),
-      h('div', { class: 'bas' }, dateLongue(v.date) + (v.description ? ' · ' + v.description : '') + ' · ' +
-        (v.taxes === 'Aucune' ? 'sans taxes' : v.taxes === 'TPS seulement' ? 'TPS seulement' : 'total ' + fmt(v.total))))));
+      h('td', { class: 'date' }, v.date),
+      h('td', { class: v.noFacture ? 'nofacture' : 'nofacture manque' }, v.noFacture || '—'),
+      h('td', {}, v.client),
+      h('td', { class: 'desc' }, v.description),
+      h('td', { class: 'taxes' }, v.taxes === 'Aucune' ? 'Aucune' : v.taxes === 'TPS seulement' ? 'TPS' : 'TPS + TVQ'),
+      num(v.montant), num(v.tps), num(v.tvq), num(v.total)));
+    const th = (t, cls) => h('th', { class: cls || null, scope: 'col' }, t);
+    $('#listeRevenus').replaceChildren(h('div', { class: 'tableur-cadre' },
+      h('table', { class: 'tableur' },
+        h('thead', {}, h('tr', {}, th('Date'), th('N° facture'), th('Client'), th('Description'), th('Taxes'),
+          th('Montant', 'num'), th('TPS', 'num'), th('TVQ', 'num'), th('Total', 'num'))),
+        h('tbody', {}, ...corps),
+        h('tfoot', {}, h('tr', {},
+          h('td', { colspan: '5' }, 'Total ' + r.annee + ' · ' + r.liste.length + ' facture(s)'),
+          num(r.montant), num(r.tps), num(r.tvq), num(r.total))))));
   }
 
   function editerRevenu(v) {
@@ -850,7 +919,9 @@
     $('#revEnregistrer').textContent = 'Enregistrer les modifications';
     $('#revActionsEdition').hidden = false;
     reinitialiserSuppression();
-    $$('#listeRevenus .recente').forEach((b) => b.classList.remove('selection'));
+    $$('#listeRevenus tr.selection').forEach((b) => b.classList.remove('selection'));
+    const tr = $('#listeRevenus tr[data-ligne="' + v.ligne + '"]');
+    if (tr) tr.classList.add('selection');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -864,7 +935,7 @@
     $('#revEnregistrer').textContent = 'Enregistrer le revenu';
     $('#revActionsEdition').hidden = true;
     reinitialiserSuppression();
-    $$('#listeRevenus .recente').forEach((b) => b.classList.remove('selection'));
+    $$('#listeRevenus tr.selection').forEach((b) => b.classList.remove('selection'));
   }
 
   function reinitialiserSuppression() {

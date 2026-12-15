@@ -207,6 +207,8 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
   for (let i = 0; i < 12; i++) mois.push({ entrees: 0, sorties: 0 });
   const trimestres = [1, 2, 3, 4].map(function (q) { return { q: q, percues: 0, payees: 0 }; });
   const cats = {};
+  const catsMois = [];
+  for (let i = 0; i < 12; i++) catsMois.push({});
   const r = { revenus: 0, depenses: 0, deductible: 0, tpsPercue: 0, tvqPercue: 0, cti: 0, rti: 0 };
 
   revenus.forEach(function (v) {
@@ -231,18 +233,26 @@ function agregerAnnee_(depenses, revenus, p, annee, pctVehicule) {
     if (!cats[nom]) cats[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
     cats[nom].total += Number(d.total) || 0;
     cats[nom].deductible += c.deductible;
+    const cm = catsMois[d.date.getMonth()];
+    if (!cm[nom]) cm[nom] = { nom: nom, total: 0, deductible: 0, t2125: cat ? cat.t2125 : '' };
+    cm[nom].total += Number(d.total) || 0;
+    cm[nom].deductible += c.deductible;
   });
 
   Object.keys(r).forEach(function (k) { r[k] = arrondir2_(r[k]); });
   mois.forEach(function (m) { m.entrees = arrondir2_(m.entrees); m.sorties = arrondir2_(m.sorties); });
   trimestres.forEach(function (t) { t.net = arrondir2_(t.percues - t.payees); t.percues = arrondir2_(t.percues); t.payees = arrondir2_(t.payees); });
-  const categories = Object.keys(cats).map(function (k) {
-    return { nom: cats[k].nom, total: arrondir2_(cats[k].total), deductible: arrondir2_(cats[k].deductible), t2125: cats[k].t2125 };
-  }).sort(function (a, b) { return b.total - a.total; });
+  const listeCats = function (o) {
+    return Object.keys(o).map(function (k) {
+      return { nom: o[k].nom, total: arrondir2_(o[k].total), deductible: arrondir2_(o[k].deductible), t2125: o[k].t2125 };
+    }).sort(function (a, b) { return b.total - a.total; });
+  };
+  const categories = listeCats(cats);
+  const categoriesMois = catsMois.map(listeCats);
 
   r.net = arrondir2_(r.tpsPercue + r.tvqPercue - r.cti - r.rti);
   r.benefice = arrondir2_(r.revenus - r.deductible);
-  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories };
+  return { annee: annee, totaux: r, mois: mois, trimestres: trimestres, categories: categories, categoriesMois: categoriesMois };
 }
 
 // ---------------------------------------------------------------- Dépenses habituelles (moyenne mensuelle)

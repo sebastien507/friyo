@@ -90,6 +90,7 @@ const PARAMS_DEFAUT = [
   ['CATEGORIE_VEHICULE', 'Véhicule', 'Catégorie dont le % d\'usage affaires vient du registre kilométrique (si l\'odomètre de l\'année est saisi)', '@'],
   ['MODELE_CLAUDE', 'claude-opus-5-5', 'Modèle Claude utilisé pour lire les factures', '@'],
   ['EFFORT_CLAUDE', 'low', 'Effort de réflexion de Claude : low, medium ou high', '@'],
+  ['MODULE_TAXES_IMPOTS', 'OUI', 'Onglet « Taxes et impôts » (supplément) : OUI pour l\'afficher, NON pour le masquer', '@'],
   // --- Estimation de l'impôt (paramètres 2026 ; à mettre à jour chaque année) ---
   ['IMPOT_ANNEE_PARAMETRES', 2026, 'Année des paramètres d\'impôt ci-dessous (vérifiez-les chaque janvier : ARC et Revenu Québec)', '0'],
   ['IMPOT_FED_PALIERS', '58523;117045;181440;258482', 'Fédéral : seuils des paliers d\'imposition ($), séparés par ;', '@'],

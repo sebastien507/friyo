@@ -117,7 +117,7 @@ ${lire('Logique.gs')}
         precedentAPayer: t.echPrec >= iso(auj), aVerifier: DEPENSES.filter((d) => d.statut === STATUT.VERIFIER).length, enAttente: 0,
         categories: P.categories.map((c) => ({ nom: c.nom, usage: c.usageDefaut })),
         tauxTps: P.tauxTps, tauxTvq: P.tauxTvq, tolerance: P.tolerance, cleConfiguree: true, urlClasseur: '#', urlDossier: '#', urlClassement: '#',
-        categorieVehicule: P.categorieVehicule, pctVehicule: kmAnnee(annee).pct,
+        categorieVehicule: P.categorieVehicule, moduleTaxes: true, pctVehicule: kmAnnee(annee).pct,
       };
     },
     apiRecentes() {
@@ -207,6 +207,7 @@ ${lire('Logique.gs')}
       if (!r) throw new Error('Revenu introuvable');
       if (!date) throw new Error('Date invalide');
       if (!(montant > 0)) throw new Error('Montant invalide');
+      if (!String(v.noFacture || '').trim()) throw new Error('N° de facture manquant');
       Object.assign(r, { date, client: v.client, description: v.description, montant, taxes: v.taxes, noFacture: v.noFacture });
       return API.apiRevenus(date.getFullYear());
     },
@@ -258,6 +259,7 @@ ${lire('Logique.gs')}
       if (!date) throw new Error('Date invalide');
       if (!(montant > 0)) throw new Error('Montant invalide');
       if (!String(v.client || '').trim()) throw new Error('Client manquant');
+      if (!String(v.noFacture || '').trim()) throw new Error('N° de facture manquant');
       REVENUS.push({ id: REVENUS.length + 100, date, client: v.client, description: v.description || '', noFacture: v.noFacture || '', montant, taxes: v.taxes });
       return { ok: true };
     },
