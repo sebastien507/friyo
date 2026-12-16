@@ -37,10 +37,16 @@ function installer() {
   dossierTraitees_();
   installerDeclencheur_();
 
-  const msg = 'Installation terminée.\n\n' +
-    '1. Définissez la clé API Claude (menu Valmo Balance).\n' +
-    '2. Déployez l\'app web : Déployer › Nouveau déploiement › Application Web.\n' +
-    '3. Déposez vos factures dans le dossier Drive « ' + DOSSIERS.A_TRAITER + ' » ou via l\'app.\n\n' +
+  // Le message dit ce qui est déjà en place (une réinstallation ne touche ni à la clé ni au déploiement).
+  const cleOk = !!props_().getProperty(PROP.CLE_API);
+  let urlApp = '';
+  try { urlApp = ScriptApp.getService().getUrl() || ''; } catch (e) { /* pas encore déployée */ }
+  const msg = 'Installation terminée. Vos données n\'ont pas été modifiées.\n\n' +
+    (cleOk ? '✓ Clé API Claude : déjà configurée.\n'
+      : '1. Définissez la clé API Claude (menu Valmo Balance › Définir la clé API Claude).\n') +
+    (urlApp ? '✓ App web : déjà déployée. Après une mise à jour du code : Déployer › Gérer les déploiements › ✏️ › Nouvelle version (jamais « Nouveau déploiement »).\n'
+      : '2. Déployez l\'app web : Déployer › Nouveau déploiement › Application Web.\n') +
+    '• Déposez vos factures dans le dossier Drive « ' + DOSSIERS.A_TRAITER + ' » ou via l\'app.\n\n' +
     'Classeur : ' + ss.getUrl();
   informer_(msg, ss);
 }
